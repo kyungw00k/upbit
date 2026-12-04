@@ -1,8 +1,9 @@
 ---
-updatedAt: 2026-07-07T15:19:22.000Z
+updatedAt: 2026-12-03T08:49:12.000Z
+agentTools:
+  siteIndex: https://docs.upbit.com/llms.txt
+  projectIndex: https://docs.upbit.com/kr/llms.txt
 ---
-
-Fetch the complete documentation index at: https://docs.upbit.com/kr/llms.txt. Use this file to discover all available pages before exploring further. Append .md to any documentation page URL to get its markdown version.
 
 # API Key 발급 받기
 
@@ -40,7 +41,9 @@ API Key로 수행하고자 하는 API 기능 권한을 모두 선택합니다. �
 
 #### 메인포켓
 
-![](https://files.readme.io/3fb0fd456aea02e499f8a6b628e2e49b2fcc3cab642d04dc5d1d07506e1ee4b4-openapi_key01.png)
+![](https://files.readme.io/f3dbaa1aa788b4ca08141f4dc92a38dd09adf59a1d5b0df833b1c51b667d7907-api-key1.png)
+
+<br />
 
 <Callout icon="fad fa-circle-exclamation" theme="warn">
   ### '출금하기' 권한 포함하여 API Key 발급 시 **출금 안심차단**이 완료되어야 출금이 가능합니다.
@@ -90,61 +93,69 @@ API Key 발급 인증을 위해 표시되는 인증 안내 팝업에서 사용�
 
 ## 자주 들어오는 질문
 
-**Q. 출금 안심차단은 어디서 해지 가능한가요?**
+<Accordion title="출금 안심차단은 어디서 해지 가능한가요?" icon="fa-info-circle">
+  업비트 모바일 앱에 로그인 완료 후 \[인증/보안 > Open API 관리 > 활성] 페이지에서 차단을 해지할 Key를 선택해 안심차단을 해지해주세요.
+</Accordion>
 
-* 업비트 모바일 앱에 로그인 완료 후 \[인증/보안 > Open API 관리 > 활성] 페이지에서 차단을 해지할 Key를 선택해 안심차단을 해지해주세요.
+<Accordion title="출금 안심차단 출금 차단 범위는 어디까지인가요?" icon="fa-info-circle">
+  원화 및 디지털 자산 모두 출금이 불가능합니다.
+</Accordion>
 
-**Q. 출금 안심차단 출금 차단 범위는 어디까지인가요?**
+<Accordion title="코인빌리기 API를 이용하고 싶어요. 어떻게 이용할 수 있나요?" icon="fa-info-circle">
+  코인빌리기 API를 이용하려면 **코인빌리기 권한이 설정된 API Key**가 필요합니다. 해당 권한은 고객확인(KYC), 약관 동의 등 기본 요건을 충족한 후 설정할 수 있습니다.
 
-* 원화 및 디지털 자산 모두 출금이 불가능합니다.
+  ![](https://files.readme.io/e4bc9e27edf8611603d3017a2858b6e45f3ec119eb87cc2d345a7c3993bff153-lending-api-mangement1.png)
 
-**Q. 에러 해결 방법이 궁금해요?**
+  API Key 발급 시 \[Open API 관리 > Open API Key 관리]에서 메인포켓을 선택한 후, **\[코인빌리기] 권한**을 선택해 주세요. 권한 추가를 위한 동의 안내창이 표시되면 **\[필수] 질권설정 계약 동의** 내용을 확인하고, **\[동의하고 권한 추가]** 버튼을 선택한 후 API Key 발급을 진행할 수 있습니다.
 
-* `open_api_withdraw_locked`&#x20;
-  * 해당 API Key는 출금 안심차단이 설정되어 있어 출금이 불가능합니다.
-  * \[업비트 앱 > 더보기 > 인증/보안 > Open API 관리]에서 해당 키의 출금 안심차단을 해지해주세요.
+  단, 코인빌리기 권한 설정과 실제 서비스 이용 조건은 다릅니다. 코인빌리기를 신청하려면 **레벨 1 이상**이어야 하며, 보유 자산, 최근 매매 이력, DAXA 교육 이수 등 별도의 이용 조건을 충족해야 합니다.
 
-- `expired_access_key`
-  * API 키가 만료되었습니다. Open API 관리 페이지에서 만료된 키를 삭제하고, 신규키를 발급받길 바랍니다.
-- `no_authorization_ip`
-  * 등록되지 않은 클라이언트 IP에서 요청이 발생했습니다. 요청 환경을 확인한 후 허용 IP 주소를 변경(추가)하고 다시 요청해 주세요.
+  자세한 자격 요건은 아래 '회원 조건'**을, 대여한도 및 레벨별 이용 기준은** '이용 조건'을 참고해 주세요.
+</Accordion>
 
-**Q. 등록 가능한 IP는 무엇인가요?**
+<Accordion title="에러 해결 방법이 궁금해요?" icon="fa-info-circle">
+  - `open_api_withdraw_locked`&#x20;
+    - 해당 API Key는 출금 안심차단이 설정되어 있어 출금이 불가능합니다.
+    - \[업비트 앱 > 더보기 > 인증/보안 > Open API 관리]에서 해당 키의 출금 안심차단을 해지해주세요.
 
-* 허용 IP 주소는 외부 네트워크 통신에 이용되는 공개(공인)IP 주소를 입력해주셔야 합니다.
-  * 개인 PC 환경에서는 사용중인 네트워크의 공개 IP 주소를 등록합니다.
-  * 서버 환경에서는 해당 서버의 외부망 통신에 사용되는 IP 주소를 등록합니다.
-* 사설 IP는 외부 접근이 불가능하므로 등록할 수 없습니다.
-* 업비트 API는 유동 IP 환경에서의 이용을 권장하지 않습니다. 고정 IP(Static IP)를 사용하여 등록해주시기 바랍니다.
-* 구글 등의 검색엔진에서 "what is my ip" 혹은 "내 IP 주소" 등을 검색하여 접속한 후 현재 사용중인 IP 주소를 확인할 수 있습니다.
+  * `expired_access_key`
+    - API 키가 만료되었습니다. Open API 관리 페이지에서 만료된 키를 삭제하고, 신규키를 발급받길 바랍니다.
+  * `no_authorization_ip`
+    - 등록되지 않은 클라이언트 IP에서 요청이 발생했습니다. 요청 환경을 확인한 후 허용 IP 주소를 변경(추가)하고 다시 요청해 주세요.
+</Accordion>
 
-<br />
+<Accordion title="등록 가능한 IP는 무엇인가요?" icon="fa-info-circle">
+  - 허용 IP 주소는 외부 네트워크 통신에 이용되는 공개(공인)IP 주소를 입력해주셔야 합니다.
+    - 개인 PC 환경에서는 사용중인 네트워크의 공개 IP 주소를 등록합니다.
+    - 서버 환경에서는 해당 서버의 외부망 통신에 사용되는 IP 주소를 등록합니다.
+  - 사설 IP는 외부 접근이 불가능하므로 등록할 수 없습니다.
+  - 업비트 API는 유동 IP 환경에서의 이용을 권장하지 않습니다. 고정 IP(Static IP)를 사용하여 등록해주시기 바랍니다.
+  - 구글 등의 검색엔진에서 "what is my ip" 혹은 "내 IP 주소" 등을 검색하여 접속한 후 현재 사용중인 IP 주소를 확인할 수 있습니다.
+</Accordion>
 
-**Q. Open API Key 발급 버튼이 활성화되지 않습니다.**
+<Accordion title="Open API Key 발급 버튼이 활성화되지 않습니다." icon="fa-info-circle">
+  API Key 발급 조건이 만족되지 않은 경우 Open API Key 발급 버튼이 활성화되지 않습니다. 아래 조건을 모두 만족하였는지 확인해주시기 바랍니다.
 
-API Key 발급 조건이 만족되지 않은 경우 Open API Key 발급 버튼이 활성화되지 않습니다. 아래 조건을 모두 만족하였는지 확인해주시기 바랍니다.
+  - Open API에서 이용할 기능 권한 중 하나 이상의 기능을 선택
+  - ‘IP 주소 등록’창에 하나 이상의 IP를 입력
+    - 등록하려는 IP 주소가 올바른 양식인지 확인 부탁드립니다.<br />(공백 포함 여부 확인, 각기 다른 IP 주소 간 구분이 아닌 한 IP주소 내에 콤마 포함 여부 확인)
+    - IPv4형식의 IP 주소만 지원합니다.
+  - '개인정보 수집 및 이용 동의(필수)' 동의 체크박스를 클릭
+</Accordion>
 
-* Open API에서 이용할 기능 권한 중 하나 이상의 기능을 선택
-* ‘IP 주소 등록’창에 하나 이상의 IP를 입력
-  * 등록하려는 IP 주소가 올바른 양식인지 확인 부탁드립니다.<br />(공백 포함 여부 확인, 각기 다른 IP 주소 간 구분이 아닌 한 IP주소 내에 콤마 포함 여부 확인)
-  * IPv4형식의 IP 주소만 지원합니다.
-* '개인정보 수집 및 이용 동의(필수)' 동의 체크박스를 클릭
+<Accordion title="만료된 API Key는 어떻게 삭제하나요?" icon="fa-info-circle">
+  - 업비트 웹 PC에 로그인한 후 Open API 관리 페이지로 이동합니다.
 
-<br />
+  - 스크롤을 내려 페이지 하단의 ‘만료된 Key’ 버튼을 클릭합니다.
 
-**Q. 만료된 API Key는 어떻게 삭제하나요?**
+  - 삭제할 API Key의 체크박스를 클릭한 후 우측 상단의 삭제 버튼을 눌러 삭제합니다.
+</Accordion>
 
-1. 업비트 웹 PC에 로그인한 후 Open API 관리 페이지로 이동합니다.
-2. 스크롤을 내려 페이지 하단의 ‘만료된 Key’ 버튼을 클릭합니다.
-3. 삭제할 API Key의 체크박스를 클릭한 후 우측 상단의 삭제 버튼을 눌러 삭제합니다.
+<Accordion title="등록된 API Key가 없는데 &#x22;최대 Open API 토큰 발급 수량을 초과했습니다&#x22;라는 안내가 뜹니다." icon="fa-info-circle">
+  해당 팝업이 노출되는 경우, \[만료된 Key] 탭으로 이동하여 조회되는 만료된 Key를 삭제하시고 다시 등록해보시길 바랍니다.
+</Accordion>
 
-<br />
-
-**Q. 등록된 API Key가 없는데 "최대 Open API 토큰 발급 수량을 초과했습니다"라는 안내가 뜹니다.**
-
-해당 팝업이 노출되는 경우, \[만료된 Key] 탭으로 이동하여 조회되는 만료된 Key를 삭제하시고 다시 등록해보시길 바랍니다.
-
-# Sibling pages
+# 같은 수준의 페이지
 
 * [거래소 지갑 주소 등록](https://docs.upbit.com/kr/docs/open-api-withdraw_access_register.md)
 * [개인지갑 주소 등록](https://docs.upbit.com/kr/docs/open-api-withdraw-private-wallet.md)
