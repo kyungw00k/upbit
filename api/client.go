@@ -54,9 +54,23 @@ func NewClientWithURL(baseURL, accessKey, secretKey string) *Client {
 
 // Request executes an HTTP request with integrated rate limiting, retry, and error parsing.
 func (c *Client) Request(ctx context.Context, method, path string, query map[string]string, body interface{}, result interface{}) error {
+	return retry.Retry(ctx, func() error {
+		return c.requestOnce(ctx, method, path, query, body, result)
+	})
+}
+
+// POSTOnce sends a POST exactly once, without automatic retry.
+// For non-idempotent requests where a blind resend could duplicate the action
+// (e.g. lending: the docs say not to resend on 500/503 but to query the request state).
+func (c *Client) POSTOnce(ctx context.Context, path string, body interface{}, result interface{}) error {
+	return c.requestOnce(ctx, http.MethodPost, path, nil, body, result)
+}
+
+// requestOnce performs a single HTTP attempt with rate limiting and error parsing.
+func (c *Client) requestOnce(ctx context.Context, method, path string, query map[string]string, body interface{}, result interface{}) error {
 	group := ratelimit.GroupFromMethodPath(method, path)
 
-	return retry.Retry(ctx, func() error {
+	{
 		// Wait for rate limit token.
 		if err := c.limiter.Wait(ctx, group); err != nil {
 			return err
@@ -165,7 +179,7 @@ func (c *Client) Request(ctx context.Context, method, path string, query map[str
 		}
 
 		return nil
-	})
+	}
 }
 
 // GET is a helper for GET requests.
@@ -272,17 +286,12 @@ func jsonBodyToQueryString(bodyBytes []byte) string {
 	dec := json.NewDecoder(bytes.NewReader(bodyBytes))
 
 	// Consume the '{' token.
-	t, err := dec.Token()
-	if err != nil {
-		return ""
-	}
-	if delim, ok := t.(json.Delim); !ok || delim != '{' {
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
 		return ""
 	}
 
 	var pairs []string
 	for dec.More() {
-		// Read key.
 		keyToken, err := dec.Token()
 		if err != nil {
 			break
@@ -292,30 +301,29 @@ func jsonBodyToQueryString(bodyBytes []byte) string {
 			break
 		}
 
-		// Read value.
-		valToken, err := dec.Token()
-		if err != nil {
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
 			break
 		}
 
-		// Convert value to string.
 		var val string
-		switch v := valToken.(type) {
-		case string:
-			val = v
-		case float64:
-			// Use integer representation if the value is a whole number.
-			if v == float64(int64(v)) {
-				val = fmt.Sprintf("%d", int64(v))
-			} else {
-				val = fmt.Sprintf("%v", v)
+		switch raw[0] {
+		case 'n': // null
+			continue
+		case '"':
+			if err := json.Unmarshal(raw, &val); err != nil {
+				return ""
 			}
-		case bool:
-			val = fmt.Sprintf("%v", v)
-		case nil:
-			continue // skip null values
-		default:
-			val = fmt.Sprintf("%v", v)
+		case '[', '{':
+			// Arrays/objects are hashed as whitespace-free JSON,
+			// e.g. collaterals=[{"currency":"KRW","amount":"500000"}] (lending docs).
+			var buf bytes.Buffer
+			if err := json.Compact(&buf, raw); err != nil {
+				return ""
+			}
+			val = buf.String()
+		default: // number, bool: literal as sent in the body
+			val = string(raw)
 		}
 
 		pairs = append(pairs, key+"="+val)

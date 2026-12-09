@@ -25,6 +25,8 @@ const (
 	GroupOrder          Group = "order"
 	GroupOrderTest      Group = "order-test"
 	GroupOrderCancelAll Group = "order-cancel-all"
+	GroupLending        Group = "lending"
+	GroupLendingTest    Group = "lending-test"
 )
 
 // Requests per second per group.
@@ -41,6 +43,9 @@ const (
 	rateOrder          = 12.0
 	rateOrderTest      = 8.0
 	rateOrderCancelAll = 0.5 // 주문 일괄 취소 그룹: 2초당 1회
+	// 코인빌리기 (changelog/lending.md). 메인포켓 단위.
+	rateLending     = 10.0
+	rateLendingTest = 10.0
 )
 
 // bucket is a token bucket implementation.
@@ -117,6 +122,8 @@ func NewLimiter() *Limiter {
 			GroupOrder:          newBucket(rateOrder),
 			GroupOrderTest:      newBucket(rateOrderTest),
 			GroupOrderCancelAll: newBucket(rateOrderCancelAll),
+			GroupLending:        newBucket(rateLending),
+			GroupLendingTest:    newBucket(rateLendingTest),
 		},
 	}
 }
@@ -209,6 +216,11 @@ func GroupFromMethodPath(method, path string) Group {
 		return GroupOrderbook
 	case strings.HasPrefix(path, "/trades/"):
 		return GroupTrade
+	case path == "/lendings/test":
+		return GroupLendingTest
+	// 신청·추가신청·담보추가·상환·담보상환(POST)과 개별 조회(GET /lending)가 한 그룹을 공유
+	case path == "/lending" || (strings.HasPrefix(path, "/lendings") && method == http.MethodPost):
+		return GroupLending
 	case path == "/orders/test":
 		return GroupOrderTest
 	case path == "/orders/open" && method == http.MethodDelete:
@@ -229,7 +241,8 @@ func (g Group) String() string {
 func (g Group) Validate() error {
 	switch g {
 	case GroupMarket, GroupCandle, GroupTicker, GroupOrderbook, GroupTrade,
-		GroupDefault, GroupOrder, GroupOrderTest, GroupOrderCancelAll:
+		GroupDefault, GroupOrder, GroupOrderTest, GroupOrderCancelAll,
+		GroupLending, GroupLendingTest:
 		return nil
 	default:
 		return fmt.Errorf("unknown rate limit group: %s", g)

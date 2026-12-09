@@ -13,8 +13,18 @@ import (
 //
 // force=true: 즉시 true 반환
 // non-tty:   즉시 false 반환 + stderr에 "--force 필요" 메시지
-// tty:       stdin에서 Y/n 입력 대기
+// tty:       stdin에서 Y/n 입력 대기 (빈 입력은 Yes)
 func Confirm(message string, force bool) (bool, error) {
+	return confirm(message, force, true)
+}
+
+// ConfirmDefaultNo 는 Confirm 과 같지만 빈 입력을 No 로 처리한다 ([y/N]).
+// 되돌리기 어려운 동작(코인빌리기 신청·상환 등)에 사용.
+func ConfirmDefaultNo(message string, force bool) (bool, error) {
+	return confirm(message, force, false)
+}
+
+func confirm(message string, force, defaultYes bool) (bool, error) {
 	if force {
 		return true, nil
 	}
@@ -24,7 +34,11 @@ func Confirm(message string, force bool) (bool, error) {
 		return false, nil
 	}
 
-	fmt.Fprintf(os.Stderr, "%s [Y/n]: ", message)
+	hint := "[y/N]"
+	if defaultYes {
+		hint = "[Y/n]"
+	}
+	fmt.Fprintf(os.Stderr, "%s %s: ", message, hint)
 
 	reader := bufio.NewReader(os.Stdin)
 	input, err := reader.ReadString('\n')
@@ -32,11 +46,11 @@ func Confirm(message string, force bool) (bool, error) {
 		return false, fmt.Errorf("%s: %w", i18n.T(i18n.ErrInputRead), err)
 	}
 
-	input = strings.TrimSpace(strings.ToLower(input))
-
-	switch input {
-	case "", "y", "yes":
+	switch strings.TrimSpace(strings.ToLower(input)) {
+	case "y", "yes":
 		return true, nil
+	case "":
+		return defaultYes, nil
 	default:
 		return false, nil
 	}

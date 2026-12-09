@@ -68,6 +68,7 @@ func main() {
 | API Client | `github.com/kyungw00k/upbit/api` | HTTP client with JWT auth, rate limiting, auto-retry |
 | Quotation | `github.com/kyungw00k/upbit/api/quotation` | Market data (ticker, candle, orderbook, trades) |
 | Exchange | `github.com/kyungw00k/upbit/api/exchange` | Trading (accounts, orders) |
+| Lending | `lending chance/borrow/repay/add-collateral/list/show/status` |
 | Wallet | `github.com/kyungw00k/upbit/api/wallet` | Deposits and withdrawals |
 | WebSocket | `github.com/kyungw00k/upbit/api/websocket` | Real-time streaming with auto-reconnect |
 | Types | `github.com/kyungw00k/upbit/types` | Data models (Ticker, Candle, Order, etc.) |

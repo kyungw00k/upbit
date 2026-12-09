@@ -88,6 +88,12 @@ func TestGroupFromMethodPath(t *testing.T) {
 		{http.MethodGet, "/accounts", GroupDefault},
 		{http.MethodGet, "/deposits", GroupDefault},
 		{http.MethodGet, "/withdraws", GroupDefault},
+		{http.MethodPost, "/lendings", GroupLending},
+		{http.MethodPost, "/lendings/repay", GroupLending},
+		{http.MethodPost, "/lendings/test", GroupLendingTest},
+		{http.MethodGet, "/lending", GroupLending},
+		{http.MethodGet, "/lendings/ongoing", GroupDefault},
+		{http.MethodGet, "/lendings/request", GroupDefault},
 	}
 
 	for _, tt := range tests {
