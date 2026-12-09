@@ -43,7 +43,6 @@ CREATE TABLE IF NOT EXISTS candles (
 `
 
 // CandleCacheDir 캐시 DB가 저장될 디렉토리 경로 반환
-// config.go의 configPath()와 동일한 디렉토리 결정 방식 사용
 func CandleCacheDir() (string, error) {
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
 		return filepath.Join(xdg, "upbit", "cache"), nil
