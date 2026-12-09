@@ -144,7 +144,7 @@ Place buy order
 | `best` | boolean | Best price limit order |
 | `watch` | string | Reserved order watch price (triggers when reached) |
 | `tif` | string | Time in Force (ioc, fok, post_only) |
-| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce) |
+| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
 | `id` | string | Client-specified order identifier |
 | `test` | boolean | Test order (no actual execution) |
 | `force` | boolean | Skip confirmation prompt |
@@ -162,7 +162,7 @@ Place sell order
 | `best` | boolean | Best price limit order |
 | `watch` | string | Reserved order watch price (triggers when reached) |
 | `tif` | string | Time in Force (ioc, fok, post_only) |
-| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce) |
+| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
 | `id` | string | Client-specified order identifier |
 | `test` | boolean | Test order (no actual execution) |
 | `force` | boolean | Skip confirmation prompt |
@@ -241,7 +241,7 @@ List deposits
 | `count` | integer | Number of results |
 | `currency` | string | Currency code filter (e.g. BTC, KRW) |
 | `page` | integer | Page number |
-| `state` | string | Deposit state filter (PROCESSING, ACCEPTED, CANCELLED, REJECTED) |
+| `state` | string | Deposit state filter (PROCESSING, ACCEPTED, CANCELLED, REJECTED, TRAVEL_RULE_SUSPECTED, REFUNDING, REFUNDED; WAITING_DEPOSIT from 2027-01-14). Deposits whose `required_action` is `submit_travel_rule` need `travelrule verify-uuid` |
 
 #### `upbit deposit show`
 View deposit details

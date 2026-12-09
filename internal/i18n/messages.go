@@ -181,6 +181,7 @@ const (
 	HdrOrderVolume Key = "HdrOrderVolume"
 	HdrExecutedVol Key = "HdrExecutedVol"
 	HdrState       Key = "HdrState"
+	HdrRequiredAction Key = "HdrRequiredAction"
 	HdrCreatedAt   Key = "HdrCreatedAt"
 
 	MsgOrderListShort     Key = "MsgOrderListShort"
@@ -518,7 +519,7 @@ var ko = map[Key]string{
 	FlagPriceUsage:       "주문 단가",
 	FlagVolumeUsage:      "주문 수량 (50%와 같이 퍼센트 지정 가능)",
 	FlagTotalUsage:       "주문 총액 (시장가 매수, 50%와 같이 퍼센트 지정 가능)",
-	FlagSMPUsage:         "자기 거래 방지 (cancel_maker, cancel_taker, reduce)",
+	FlagSMPUsage:         "자기 거래 방지 (cancel_maker, cancel_taker, reduce, none; 미지정 시 cancel_maker 적용)",
 	FlagIdentifierUsage:  "클라이언트 지정 주문 식별자",
 	FlagTestUsage:        "테스트 주문 (실제 체결 안됨)",
 	FlagBestUsage:        "최유리 지정가 주문",
@@ -636,6 +637,7 @@ var ko = map[Key]string{
 	HdrOrderVolume: "수량",
 	HdrExecutedVol: "체결량",
 	HdrState:       "상태",
+	HdrRequiredAction: "필요 조치",
 	HdrCreatedAt:   "생성시각",
 
 	MsgOrderListShort:     "주문 목록 조회",
@@ -785,7 +787,7 @@ KRW 마켓만 지원하며, 마켓 수 × 지표 수는 100 이하여야 합니�
 	HdrTag:         "태그",
 
 	FlagCurrencyUsage: "통화 코드 필터 (예: BTC, KRW)",
-	FlagStateUsage:    "입금 상태 필터 (PROCESSING, ACCEPTED, CANCELLED, REJECTED)",
+	FlagStateUsage:    "입금 상태 필터 (PROCESSING, ACCEPTED, CANCELLED, REJECTED, TRAVEL_RULE_SUSPECTED, REFUNDING, REFUNDED; 2027-01-14부터 WAITING_DEPOSIT)",
 	FlagNetTypeUsage:  "네트워크 유형 (기본: currency와 동일)",
 
 	// Withdraw
@@ -964,7 +966,7 @@ var en = map[Key]string{
 	FlagPriceUsage:       "Order price",
 	FlagVolumeUsage:      "Order volume (supports percentage like 50%)",
 	FlagTotalUsage:       "Order total for market buy (supports percentage like 50%)",
-	FlagSMPUsage:         "Self-trade prevention (cancel_maker, cancel_taker, reduce)",
+	FlagSMPUsage:         "Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker)",
 	FlagIdentifierUsage:  "Client-specified order identifier",
 	FlagTestUsage:        "Test order (no actual execution)",
 	FlagBestUsage:        "Best price limit order",
@@ -1082,6 +1084,7 @@ var en = map[Key]string{
 	HdrOrderVolume: "Volume",
 	HdrExecutedVol: "Exec Vol",
 	HdrState:       "State",
+	HdrRequiredAction: "Action",
 	HdrCreatedAt:   "Created",
 
 	MsgOrderListShort:     "List orders",
@@ -1231,7 +1234,7 @@ KRW markets only; markets x indicators must not exceed 100.`,
 	HdrTag:         "Tag",
 
 	FlagCurrencyUsage: "Currency code filter (e.g. BTC, KRW)",
-	FlagStateUsage:    "Deposit state filter (PROCESSING, ACCEPTED, CANCELLED, REJECTED)",
+	FlagStateUsage:    "Deposit state filter (PROCESSING, ACCEPTED, CANCELLED, REJECTED, TRAVEL_RULE_SUSPECTED, REFUNDING, REFUNDED; WAITING_DEPOSIT from 2027-01-14)",
 	FlagNetTypeUsage:  "Network type (default: same as currency)",
 
 	// Withdraw

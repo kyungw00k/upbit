@@ -16,7 +16,7 @@ type CancelAndNewOrderRequest struct {
 	NewPrice            string `json:"new_price,omitempty"`             // new order price or total amount
 	NewIdentifier       string `json:"new_identifier,omitempty"`        // new order identifier
 	NewTimeInForce      string `json:"new_time_in_force,omitempty"`    // ioc, fok, post_only
-	NewSMPType          string `json:"new_smp_type,omitempty"`         // cancel_maker, cancel_taker, reduce
+	NewSMPType          string `json:"new_smp_type,omitempty"`         // cancel_maker (default), cancel_taker, reduce, none
 }
 
 // CancelOrder cancels a single order by UUID.

@@ -17,7 +17,7 @@ type OrderRequest struct {
 	Price       string `json:"price,omitempty"`         // order price or total amount
 	WatchPrice  string `json:"watch_price,omitempty"`   // trigger price for reserved orders
 	TimeInForce string `json:"time_in_force,omitempty"` // ioc, fok, post_only
-	SMPType     string `json:"smp_type,omitempty"`      // cancel_maker, cancel_taker, reduce
+	SMPType     string `json:"smp_type,omitempty"`      // cancel_maker (default), cancel_taker, reduce, none
 	Identifier  string `json:"identifier,omitempty"`    // client-assigned order identifier
 }
 

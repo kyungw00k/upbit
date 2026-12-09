@@ -166,6 +166,12 @@ type Deposit struct {
 	NetType         string  `json:"net_type"`
 	TxID            string  `json:"txid"`
 	State           string  `json:"state"`
+	// StateReason / RequiredAction: 입금 대기 사유와 필요한 조치 (2026-12-21부터 제공, nullable).
+	// RequiredAction 이 "submit_travel_rule" 이면 계정주 검증 요청(travelrule verify-uuid) 대상이다.
+	// 2027-01-14 이후 트래블룰 대상 입금은 state 가 TRAVEL_RULE_SUSPECTED 대신 SCREENING 으로 내려오므로
+	// state 가 아니라 RequiredAction 으로 판단해야 한다 (changelog/deposit-api-enhancement.md).
+	StateReason     string  `json:"state_reason,omitempty"`
+	RequiredAction  string  `json:"required_action,omitempty"`
 	Amount          Float64 `json:"amount"`
 	Fee             Float64 `json:"fee"`
 	TransactionType string  `json:"transaction_type"`

@@ -101,7 +101,7 @@ Place buy order
 | `id` | string | Client-specified order identifier |
 | `market` | string | Market code to buy (e.g. KRW-BTC) **(req)** |
 | `price` | string | Order price |
-| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce) |
+| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
 | `test` | boolean | Test order (no actual execution) |
 | `tif` | string | Time in Force (ioc, fok, post_only) |
 | `total` | string | Order total (market buy) |
@@ -118,7 +118,7 @@ Place sell order
 | `id` | string | Client-specified order identifier |
 | `market` | string | Market code to sell (e.g. KRW-BTC) **(req)** |
 | `price` | string | Order price |
-| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce) |
+| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
 | `test` | boolean | Test order (no actual execution) |
 | `tif` | string | Time in Force (ioc, fok, post_only) |
 | `volume` | string | Order volume |

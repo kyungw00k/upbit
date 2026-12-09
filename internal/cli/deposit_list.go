@@ -15,6 +15,7 @@ var depositListColumns = []output.TableColumn{
 	{Header: i18n.T(i18n.HdrCurrency), Key: "currency"},
 	{Header: i18n.T(i18n.HdrAmount), Key: "amount", Format: "number"},
 	{Header: i18n.T(i18n.HdrState), Key: "state"},
+	{Header: i18n.T(i18n.HdrRequiredAction), Key: "required_action"},
 	{Header: i18n.T(i18n.HdrTransType), Key: "transaction_type"},
 	{Header: i18n.T(i18n.HdrCreatedAt), Key: "created_at", Format: "datetime"},
 }
