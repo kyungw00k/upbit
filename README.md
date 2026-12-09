@@ -68,6 +68,7 @@ func main() {
 | API 클라이언트 | `github.com/kyungw00k/upbit/api` | JWT 인증, Rate Limit, 자동 재시도 HTTP 클라이언트 |
 | 시세 조회 | `github.com/kyungw00k/upbit/api/quotation` | 시세 데이터 (현재가, 캔들, 호가, 체결) |
 | 거래 | `github.com/kyungw00k/upbit/api/exchange` | 거래 (잔고, 주문) |
+| 코인빌리기 | `lending chance/borrow/repay/add-collateral/list/show/status` |
 | 입출금 | `github.com/kyungw00k/upbit/api/wallet` | 입금 및 출금 |
 | WebSocket | `github.com/kyungw00k/upbit/api/websocket` | 자동 재연결 실시간 스트리밍 |
 | 타입 | `github.com/kyungw00k/upbit/types` | 데이터 모델 (Ticker, Candle, Order 등) |

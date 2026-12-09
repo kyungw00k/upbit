@@ -40,6 +40,9 @@ upbit sell KRW-BTC -p 60000000 -V 0.001  # 매도
 upbit balance                             # 잔고 + 평가금액
 upbit order list/show/cancel/replace/chance
 
+# 코인빌리기 (메인포켓 키 + lending 권한)
+upbit lending chance/borrow/repay/add-collateral/list/show/status
+
 # 입출금 (인증 필요)
 upbit wallet                           # 서비스 상태
 upbit deposit list/show/address

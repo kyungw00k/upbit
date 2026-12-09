@@ -228,6 +228,81 @@ View order chance by market
 |-------|------|-------------|
 | `market` | string | Market code for order chance (e.g. KRW-BTC) **(req)** |
 
+### Lending (auth required: main-pocket key with the `lending` permission)
+
+Borrow coins against collateral. Write requests are asynchronous: the command waits for the result by default.
+If no response arrives, do NOT rerun — check `upbit lending status --id <identifier>` first (a rerun may duplicate the request).
+The target `[currency|uuid]` may be omitted when there is exactly one ongoing lending. Non-tty use requires `--force`.
+
+#### `upbit lending chance`
+Borrowable assets, collateral rules, and account limits
+
+#### `upbit lending borrow`
+Borrow coins. With `collateral`: new lending (a test request runs first to get the estimated LTV). Without: borrow more on the ongoing lending for that asset.
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `currency` | string | Asset to borrow, or uuid of an ongoing lending when borrowing more **(req)** |
+| `amount` | string | Amount to borrow, up to 8 decimals **(req)** |
+| `collateral` | array | Collateral `CURRENCY:AMOUNT` (e.g. `KRW:1500000`, `ETH:0.2`) |
+| `test` | boolean | Run the lending test only (estimated LTV, nothing is borrowed) |
+| `id` | string | Request identifier (auto-generated if omitted) |
+| `no-wait` | boolean | Print the acceptance response without waiting |
+| `force` | boolean | Skip confirmation prompt |
+
+#### `upbit lending repay`
+Repay borrowed coins. Exactly one of `amount`, `full`, `with-collateral`.
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `target` | string | Borrowed asset or uuid (optional with one ongoing lending) |
+| `amount` | string | Partial repayment amount |
+| `full` | boolean | Repay the full remaining amount (borrowing fee is settled from collateral) |
+| `with-collateral` | boolean | Repay in full by selling collateral (fee applies, irreversible) |
+| `id` | string | Request identifier (auto-generated if omitted) |
+| `no-wait` | boolean | Print the acceptance response without waiting |
+| `force` | boolean | Skip confirmation prompt |
+
+#### `upbit lending add-collateral`
+Add collateral to an ongoing lending (lowers LTV). Only assets used at creation; once added, that lending can never borrow more.
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `target` | string | Borrowed asset or uuid (optional with one ongoing lending) |
+| `collateral` | array | Collateral `CURRENCY:AMOUNT` **(req)** |
+| `id` | string | Request identifier (auto-generated if omitted) |
+| `no-wait` | boolean | Print the acceptance response without waiting |
+| `force` | boolean | Skip confirmation prompt |
+
+#### `upbit lending list`
+List lendings (default: ongoing with current LTV; `closed`: closed)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `closed` | boolean | List closed lendings |
+| `currency` | string | Filter by borrowed asset |
+| `from` | string | Start time, ISO 8601 or ms, by creation time (`closed` only) |
+| `to` | string | End time, 30-day window max (`closed` only) |
+| `count` | integer | Number of results (max 100) |
+| `cursor` | string | Next page cursor |
+
+#### `upbit lending show`
+Lending details (current LTV, fees) or transaction history
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `target` | string | Borrowed asset or uuid (optional with one ongoing lending; closed lendings need the uuid) |
+| `history` | boolean | Show transaction history |
+| `entries` | boolean | Include transaction entries |
+
+#### `upbit lending status`
+Result of a borrow/repay/add-collateral request (`processing`, `done`, `failed`)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `request_uuid` | string | request_uuid from the acceptance response |
+| `id` | string | Look up by identifier instead of request_uuid |
+
 ### Deposits & Withdrawals (auth required)
 
 #### `upbit wallet`
