@@ -42,7 +42,6 @@
       <a href="https://github.com/kyungw00k/upbit/releases"><img src="https://img.shields.io/github/v/release/kyungw00k/upbit" alt="Release"></a>
       <img src="https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go" alt="Go">
       <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License">
-      <img src="https://img.shields.io/badge/API-47%2F47_(100%25)-brightgreen" alt="API Coverage">
     </div>
 
     <div class="demo">
@@ -52,7 +51,7 @@
     <div class="section">
       <h2>설치</h2>
       <pre><code>curl -sSL https://kyungw00k.dev/upbit/install.sh | sh    # 빠른 설치</code></pre>
-      <pre><code>brew install kyungw00k/cli/upbit                          # Homebrew</code></pre>
+      <pre><code>brew install kyungw00k/tap/upbit                          # Homebrew</code></pre>
     </div>
 
     <div class="grid">
@@ -79,6 +78,18 @@ upbit watch orderbook KRW-BTC</code></pre>
         <p>LLM/MCP 도구 호출용 JSON Schema 내보내기. Non-TTY 자동 JSON 출력. Claude Code &amp; <a href="https://agentskills.io">agentskills.io</a> 스킬 설치.</p>
         <pre><code>upbit tool-schema buy
 upbit ticker KRW-BTC | jq '.trade_price'</code></pre>
+      </div>
+      <div class="card">
+        <h3>&#x1f3e6; 코인빌리기</h3>
+        <p>보유 자산을 담보로 코인 빌리기. 신청 전 예상 LTV 확인, 추가 신청, 담보 추가, 상환, 현재 LTV 조회. 메인포켓 키 전용.</p>
+        <pre><code>upbit lending borrow BTC --amount 0.01 -C KRW:1500000 --test
+upbit lending list</code></pre>
+      </div>
+      <div class="card">
+        <h3>&#x1f45b; 포켓</h3>
+        <p>계정 안에서 자산을 목적별로 분리. 포켓 목록, 서브포켓 잔고, 포켓 간 자산 이전. 어느 포켓에서 실행되는지는 API 키가 결정.</p>
+        <pre><code>upbit pocket list
+upbit pocket transfer send &lt;to&gt; KRW 100000</code></pre>
       </div>
     </div>
 
