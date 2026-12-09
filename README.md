@@ -68,7 +68,7 @@ func main() {
 | API 클라이언트 | `github.com/kyungw00k/upbit/api` | JWT 인증, Rate Limit, 자동 재시도 HTTP 클라이언트 |
 | 시세 조회 | `github.com/kyungw00k/upbit/api/quotation` | 시세 데이터 (현재가, 캔들, 호가, 체결) |
 | 거래 | `github.com/kyungw00k/upbit/api/exchange` | 거래 (잔고, 주문) |
-| 코인빌리기 | `lending chance/borrow/repay/add-collateral/list/show/status` |
+| 코인빌리기 | `github.com/kyungw00k/upbit/api/lending` | 코인빌리기 (가능 정보, 신청, 상환, 내역) |
 | 입출금 | `github.com/kyungw00k/upbit/api/wallet` | 입금 및 출금 |
 | WebSocket | `github.com/kyungw00k/upbit/api/websocket` | 자동 재연결 실시간 스트리밍 |
 | 타입 | `github.com/kyungw00k/upbit/types` | 데이터 모델 (Ticker, Candle, Order 등) |
@@ -109,6 +109,7 @@ upbit balance                                   # 포트폴리오 (KRW 평가액
 |---------|--------|
 | 시세 | `ticker`, `candle`, `orderbook`, `trades`, `market`, `tick-size` |
 | 거래 | `buy`, `sell`, `balance`, `order list/show/cancel/replace` |
+| 코인빌리기 | `lending chance/borrow/repay/add-collateral/list/show/status` |
 | 입출금 | `wallet`, `deposit list/show/address`, `withdraw list/show/request` |
 | 실시간 | `watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator` |
 | 유틸리티 | `tool-schema`, `api-keys`, `cache`, `update` |
@@ -137,7 +138,10 @@ export UPBIT_SECRET_KEY=your_secret_key
 ```
 
 시세 조회 명령어는 인증 없이 사용할 수 있습니다.
-거래, 입출금, 실시간 개인 스트림(`watch my-order`, `watch my-asset`, `watch announcement`, `watch indicator`)은 인증이 필요합니다.
+거래, 코인빌리기, 입출금, 실시간 개인 스트림(`watch my-order`, `watch my-asset`, `watch announcement`, `watch indicator`)은 인증이 필요합니다.
+
+- `watch announcement`, `watch indicator`는 키만 있으면 되고 별도 권한이 필요 없습니다.
+- `lending`은 **메인포켓** API 키에 코인빌리기(`lending`) 권한이 있어야 하며, 업비트에서 코인빌리기 약관에 동의한 계정만 쓸 수 있습니다.
 
 ## 실시간 TUI
 
@@ -155,6 +159,45 @@ upbit watch ticker KRW-BTC KRW-ETH KRW-XRP
 upbit watch orderbook KRW-BTC
 upbit watch candle KRW-BTC -i 1m
 ```
+
+### 공지·지표 스트림
+
+`watch announcement`와 `watch indicator`는 TUI가 아니라 한 줄씩 출력합니다 (파이프에서는 JSON Lines).
+
+```bash
+upbit watch announcement -c trade,wallet            # 공지사항 (카테고리 필터, --body 로 본문 포함)
+upbit watch indicator KRW-BTC -i 5m -I rsi:period=14 -I macd:fast=12,slow=26,signal_period=9
+upbit watch indicator KRW-BTC -I rsi:period=14@overbought:threshold=70   # 조건 충족 시에만 이벤트
+```
+
+- 지표는 `-I type[:key=value,...][@trigger[:key=value,...]]` 형식으로 여러 번 지정합니다. `@trigger`가 없으면 캔들 마감마다 값을, 있으면 조건이 충족으로 바뀔 때만 이벤트를 받습니다.
+- 지표 값은 캔들이 마감될 때 전송되므로 구독 직후에는 출력이 없습니다. KRW 마켓만 지원합니다.
+- 인증이 필요한 스트림은 엔드포인트별로 포켓당 동시 연결 5개까지입니다.
+
+## 코인빌리기
+
+보유 자산을 담보로 코인을 빌리는 [업비트 코인빌리기](https://docs.upbit.com/kr/reference/lending-overview)를 CLI로 이용합니다.
+
+```bash
+upbit lending chance                                             # 빌릴 수 있는 자산·담보 조건·내 한도
+upbit lending borrow BTC --amount 0.01 -C KRW:1500000 --test     # 예상 LTV만 확인 (신청 안 함)
+upbit lending borrow BTC --amount 0.01 -C KRW:1500000 -C ETH:0.2 # 신규 신청
+upbit lending borrow BTC --amount 0.005                          # 진행 중인 BTC 건에 추가 신청
+upbit lending list                                               # 진행 중인 건 + 현재 LTV
+upbit lending show --history                                     # 거래 내역
+upbit lending add-collateral -C KRW:500000                       # 담보 추가 (LTV 낮추기)
+upbit lending repay --amount 0.004                               # 일부 상환
+upbit lending repay --full                                       # 전체 상환
+upbit lending status --id <identifier>                           # 요청 처리 결과 확인
+```
+
+- **대상 지정**: `repay`, `add-collateral`, `show`는 빌린 자산(`BTC`) 또는 uuid로 대상을 지정하고, 진행 중인 건이 하나면 생략할 수 있습니다.
+- **신규와 추가**: `borrow`에 담보(`-C`)를 주면 신규 신청, 없으면 진행 중인 건에 추가 신청입니다. 추가 신청은 만기가 연장되지 않습니다.
+- **비동기 처리**: 신청·상환은 접수 후 처리됩니다. 기본으로 결과가 나올 때까지 기다리며 `--no-wait`로 접수 응답만 받을 수 있습니다.
+- **응답을 못 받았을 때**: 다시 실행하면 중복될 수 있습니다. 출력된 identifier로 `lending status --id`를 먼저 확인하세요.
+- **되돌릴 수 없는 동작**: 담보를 추가한 건은 이후 추가 신청을 할 수 없습니다. `repay --with-collateral`은 담보를 시장에서 처분해 전액 상환하며 별도 수수료가 붙습니다.
+- **LTV 관리**: 업비트는 LTV 알림을 제공하지 않습니다. LTV가 강제상환 기준에 닿으면 담보가 처분되므로 `lending list`로 주기적으로 확인하세요.
+- 쓰기 명령은 실행 전 확인을 받습니다(기본값: 아니오). 스크립트에서는 `--force`가 필요합니다.
 
 ## 캔들 캐시
 

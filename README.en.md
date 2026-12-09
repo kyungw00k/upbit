@@ -68,7 +68,7 @@ func main() {
 | API Client | `github.com/kyungw00k/upbit/api` | HTTP client with JWT auth, rate limiting, auto-retry |
 | Quotation | `github.com/kyungw00k/upbit/api/quotation` | Market data (ticker, candle, orderbook, trades) |
 | Exchange | `github.com/kyungw00k/upbit/api/exchange` | Trading (accounts, orders) |
-| Lending | `lending chance/borrow/repay/add-collateral/list/show/status` |
+| Lending | `github.com/kyungw00k/upbit/api/lending` | Lending (availability, borrow, repay, history) |
 | Wallet | `github.com/kyungw00k/upbit/api/wallet` | Deposits and withdrawals |
 | WebSocket | `github.com/kyungw00k/upbit/api/websocket` | Real-time streaming with auto-reconnect |
 | Types | `github.com/kyungw00k/upbit/types` | Data models (Ticker, Candle, Order, etc.) |
@@ -109,6 +109,7 @@ Run `upbit --help` for full list. Key commands:
 |----------|----------|
 | Market Data | `ticker`, `candle`, `orderbook`, `trades`, `market`, `tick-size` |
 | Trading | `buy`, `sell`, `balance`, `order list/show/cancel/replace` |
+| Lending | `lending chance/borrow/repay/add-collateral/list/show/status` |
 | Wallet | `wallet`, `deposit list/show/address`, `withdraw list/show/request` |
 | Real-time | `watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator` |
 | Utilities | `tool-schema`, `api-keys`, `cache`, `update` |
@@ -137,7 +138,10 @@ export UPBIT_SECRET_KEY=your_secret_key
 ```
 
 Market data commands work without authentication.
-Trading, deposits/withdrawals, and personal WebSocket streams (`watch my-order`, `watch my-asset`, `watch announcement`, `watch indicator`) require authentication.
+Trading, lending, deposits/withdrawals, and personal WebSocket streams (`watch my-order`, `watch my-asset`, `watch announcement`, `watch indicator`) require authentication.
+
+- `watch announcement` and `watch indicator` only need a key; no specific permission is required.
+- `lending` requires a **main-pocket** API key with the `lending` permission, on an account that has agreed to Upbit's lending terms.
 
 ## Real-time TUI
 
@@ -155,6 +159,45 @@ upbit watch ticker KRW-BTC KRW-ETH KRW-XRP
 upbit watch orderbook KRW-BTC
 upbit watch candle KRW-BTC -i 1m
 ```
+
+### Announcement and indicator streams
+
+`watch announcement` and `watch indicator` print one line per message instead of a TUI (JSON Lines when piped).
+
+```bash
+upbit watch announcement -c trade,wallet            # announcements (category filter, --body for the body)
+upbit watch indicator KRW-BTC -i 5m -I rsi:period=14 -I macd:fast=12,slow=26,signal_period=9
+upbit watch indicator KRW-BTC -I rsi:period=14@overbought:threshold=70   # event only when the condition is met
+```
+
+- Indicators are given with repeatable `-I type[:key=value,...][@trigger[:key=value,...]]`. Without `@trigger` you get values on every candle close; with it, an event only when the condition becomes true.
+- Indicator values are sent when a candle closes, so nothing is printed right after subscribing. KRW markets only.
+- Authenticated streams are limited to 5 concurrent connections per pocket, per endpoint.
+
+## Lending
+
+Borrow coins against your holdings with [Upbit Lending](https://docs.upbit.com/kr/reference/lending-overview).
+
+```bash
+upbit lending chance                                             # borrowable assets, collateral rules, limits
+upbit lending borrow BTC --amount 0.01 -C KRW:1500000 --test     # estimated LTV only (nothing is borrowed)
+upbit lending borrow BTC --amount 0.01 -C KRW:1500000 -C ETH:0.2 # new lending
+upbit lending borrow BTC --amount 0.005                          # borrow more on the ongoing BTC lending
+upbit lending list                                               # ongoing lendings with current LTV
+upbit lending show --history                                     # transaction history
+upbit lending add-collateral -C KRW:500000                       # add collateral (lowers LTV)
+upbit lending repay --amount 0.004                               # partial repayment
+upbit lending repay --full                                       # full repayment
+upbit lending status --id <identifier>                           # result of a request
+```
+
+- **Target**: `repay`, `add-collateral`, and `show` take a borrowed asset (`BTC`) or a uuid; it can be omitted when exactly one lending is ongoing.
+- **New vs. more**: `borrow` with collateral (`-C`) creates a new lending; without it, it borrows more on the ongoing one. Borrowing more does not extend the expiry.
+- **Asynchronous**: borrow/repay requests are accepted first and processed afterwards. The command waits for the result by default; `--no-wait` returns the acceptance response.
+- **No response?** Rerunning may duplicate the request. Check `lending status --id` with the printed identifier first.
+- **Irreversible**: once collateral is added, that lending can never borrow more. `repay --with-collateral` sells collateral on the market to repay in full and charges an extra fee.
+- **Watch your LTV**: Upbit sends no LTV alerts. Collateral is liquidated when LTV reaches the liquidation threshold, so check `lending list` regularly.
+- Write commands ask for confirmation (default: no). Scripts need `--force`.
 
 ## Candle Cache
 
