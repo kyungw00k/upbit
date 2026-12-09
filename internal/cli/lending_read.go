@@ -167,7 +167,7 @@ var lendingListCmd = &cobra.Command{
 // --- lending show ---
 
 var lendingShowCmd = &cobra.Command{
-	Use:   "show [currency|uuid]",
+	Use:   "show [target]",
 	Short: i18n.T(i18n.MsgLendingShowShort),
 	Long:  i18n.T(i18n.MsgLendingShowShort) + "\n\n" + i18n.T(i18n.MsgLendingTargetHelp),
 	Args:  cobra.MaximumNArgs(1),

@@ -13,7 +13,7 @@ import (
 // --- lending borrow ---
 
 var lendingBorrowCmd = &cobra.Command{
-	Use:   "borrow <currency|uuid>",
+	Use:   "borrow <currency>",
 	Short: i18n.T(i18n.MsgLendingBorrowShort),
 	Long:  i18n.T(i18n.MsgLendingBorrowLong),
 	Args:  RequireArgs(1, i18n.T(i18n.ErrLendingCurrencyArg)),
@@ -95,7 +95,7 @@ var lendingBorrowCmd = &cobra.Command{
 // --- lending repay ---
 
 var lendingRepayCmd = &cobra.Command{
-	Use:   "repay [currency|uuid]",
+	Use:   "repay [target]",
 	Short: i18n.T(i18n.MsgLendingRepayShort),
 	Long:  i18n.T(i18n.MsgLendingRepayShort) + "\n\n" + i18n.T(i18n.MsgLendingTargetHelp),
 	Args:  cobra.MaximumNArgs(1),
@@ -160,7 +160,7 @@ var lendingRepayCmd = &cobra.Command{
 // --- lending add-collateral ---
 
 var lendingAddCollateralCmd = &cobra.Command{
-	Use:   "add-collateral [currency|uuid]",
+	Use:   "add-collateral [target]",
 	Short: i18n.T(i18n.MsgLendingAddColShort),
 	Long:  i18n.T(i18n.MsgLendingAddColShort) + "\n\n" + i18n.T(i18n.MsgLendingTargetHelp),
 	Args:  cobra.MaximumNArgs(1),
