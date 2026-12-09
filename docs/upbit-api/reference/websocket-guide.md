@@ -1,8 +1,9 @@
 ---
-updatedAt: 2026-08-31T04:34:46.000Z
+updatedAt: 2026-12-02T02:23:58.000Z
+agentTools:
+  siteIndex: https://docs.upbit.com/llms.txt
+  projectIndex: https://docs.upbit.com/kr/llms.txt
 ---
-
-Fetch the complete documentation index at: https://docs.upbit.com/kr/llms.txt. Use this file to discover all available pages before exploring further. Append .md to any documentation page URL to get its markdown version.
 
 # WebSocket 사용 및 에러 안내
 
@@ -10,82 +11,33 @@ Fetch the complete documentation index at: https://docs.upbit.com/kr/llms.txt. U
 
 ## Endpoint
 
-업비트 WebSocket Endpoint는 아래와 같습니다. 조회하고자 하는 데이터의 분류에 따라 세부 Endpoint가 구분됩니다.
+업비트 WebSocket Endpoint는 조회할 데이터에 따라 다음과 같이 구분됩니다.
 
-> **시세(Quotation)**: wss\://api.upbit.com/websocket/v1
->
-> **자산 및 주문(Exchange)**: wss\://api.upbit.com/websocket/v1/private
->
-> **공지사항(Announcement)**: wss\://api.upbit.com/websocket/v1/private
+| 구분      | Endpoint                                   | 지원 데이터 타입                                |
+| ------- | ------------------------------------------ | ---------------------------------------- |
+| Public  | `wss://api.upbit.com/websocket/v1`         | `ticker`, `trade`, `orderbook`, `candle` |
+| Private | `wss://api.upbit.com/websocket/v1/private` | `myOrder`, `myAsset`, `announcement`     |
+| Private | `wss://api.upbit.com/websocket/v1/info`    | `indicator`, `indicator_signal`          |
 
 <br />
 
 ## TLS
 
-업비트 Open API는 회원님의 정보를 안전하게 보호하기 위해 TLS 1.2 이상 버전만 지원합니다.<br />TLS 1.2 미만 버전은 더 이상 지원되지 않으므로, 최소 TLS 1.2 이상으로 업그레이드해 주시기 바랍니다(TLS 1.3 권장 버전).
+TLS 1.2 이상만 지원합니다(TLS 1.3 권장).
 
 <br />
 
 ## 인증
 
-Exchange 데이터를 수신하기 위해 WebSocket을 `wss://api.upbit.com/websocket/v1/private` 도메인으로 연결하는 경우 인증이 필요합니다. [인증](https://docs.upbit.com/kr/reference/auth) 가이드를 참고하여 생성한 JWT 토큰을 Authorization 헤더에 반드시 포함하여 요청해야 합니다. Bearer 인증을 지원하며, 아래와 같은 형식으로 입력합니다.
-
-공지사항 데이터를 수신하는 경우에도 `wss://api.upbit.com/websocket/v1/private` 도메인을 사용하므로 동일한 인증이 필요합니다.
+Private WebSocket에 연결하려면 인증이 필요합니다. [인증](https://docs.upbit.com/kr/reference/auth) 가이드를 참고하여 생성한 JWT 토큰을 `Authorization` 헤더에 반드시 Bearer 형식으로 포함하여 요청해야 합니다. 인증 정보가 없거나 검증에 실패하면 연결 단계(Handshake)에서 HTTP `401 Unauthorized`로 거부됩니다. 응답 예시는 [연결 단계 에러](#연결-단계-에러)를 참고해 주세요.
 
 > Authorization: Bearer eyJhb...d8sTw
 
 <Callout icon="❗️" theme="error">
   ### **WebSocket 클라이언트 사용 시 헤더 설정을 지원하지 않을 수 있습니다.**
 
-  wscat과 같은 일부 WebSocket 클라이언트들은 커스텀 헤더 설정을 지원하지 않으므로 Exchange 데이터 수신 확인이 어려울 수 있습니다. 클라이언트 선택 전 헤더 지원 여부를 확인하시고, 필요한 경우 아래 구현 가이드를 참고하여 구현 후 사용하시기를 권장드립니다.
+  일부 WebSocket 클라이언트는 인증에 필요한 커스텀 헤더 설정을 지원하지 않을 수 있습니다. Private WebSocket 연결 시 사용 중인 클라이언트의 `Authorization` 헤더 설정 지원 여부를 확인해 주세요.
 </Callout>
-
-<Callout icon="fad fa-circle-info" theme="info">
-  ### **공지사항 WebSocket API Key 권한 안내**
-
-  공지사항(Announcement) WebSocket은 Private WebSocket을 사용하지만, 별도의 API Key 권한(scope)은 필요하지 않습니다.
-</Callout>
-
-<br />
-
-## 요청 수 제한
-
-WebSocket 요청 수 제한 정책은 [요청 수 제한(Rate Limits)](https://docs.upbit.com/kr/reference/rate-limits)문서를 참조하시기 바랍니다.
-
-<br />
-
-## 에러 안내
-
-WebSocket 연결 후 요청에 대한 에러 발생 시, 응답은 다음과 같은 JSON 형식으로 반환됩니다.
-
-```json Error Response
-{
-  "error": {
-    "name": "ERRPR_CODE",
-    "message": "ERROR_MESSAGE"
-  }
-}
-```
-
-```json Example - INVALID_AUTH
-{
-  "error": {
-    "name": "INVALID_AUTH",
-    "message": "인증 정보가 올바르지 않습니다."
-  }
-}
-```
-
-반환될 수 있는 주요 에러 코드 목록은 아래와 같습니다.
-
-| `error.name`    | 발생 이유                         |
-| --------------- | ----------------------------- |
-| `INVALID_AUTH`  | 인증 정보 누락 또는 인증 토큰 검증 실패       |
-| `WRONG_FORMAT`  | 요청 형식 위반                      |
-| `NO_TICKET`     | 티켓 필드 누락                      |
-| `NO_TYPE`       | 타입 필드 누락                      |
-| `NO_CODES`      | 코드 필드 누락                      |
-| `INVALID_PARAM` | 필수 요청 파라미터 누락 또는 지원하지 않는 값 요청 |
 
 <br />
 
@@ -93,146 +45,98 @@ WebSocket 연결 후 요청에 대한 에러 발생 시, 응답은 다음과 같
 
 업비트 WebSocket을 통해 조회 및 구독할 수 있는 데이터 항목은 다음과 같습니다.
 
-| 데이터 항목(type)                   | 설명                | 지원 형식        |
-| ------------------------------ | ----------------- | ------------ |
-| Quotation<br />`ticker`        | 현재가 데이터 수신        | 스냅샷, 실시간 스트림 |
-| Quotation<br />`trade`         | 체결 데이터 수신         | 스냅샷, 실시간 스트림 |
-| Quotation<br />`orderbook`     | 호가 데이터 수신         | 스냅샷, 실시간 스트림 |
-| Quotation<br />`candle.{unit}` | 캔들(초봉, 분봉) 데이터 수신 | 스냅샷, 실시간 스트림 |
-| Exchange<br />`myAsset`        | 내 자산 데이터 수신       | 실시간 스트림      |
-| Exchange<br />`myOrder`        | 내 주문 데이터 수신       | 실시간 스트림      |
-| Service<br />`announcement`    | 공지사항 데이터 수신       | 실시간 스트림      |
+| 데이터 항목(`type`)     | 설명           | 지원 형식        |
+| ------------------ | ------------ | ------------ |
+| `ticker`           | 현재가 데이터 수신   | 스냅샷, 실시간 스트림 |
+| `trade`            | 체결 데이터 수신    | 스냅샷, 실시간 스트림 |
+| `orderbook`        | 호가 데이터 수신    | 스냅샷, 실시간 스트림 |
+| `candle.{unit}`    | 캔들 데이터 수신    | 스냅샷, 실시간 스트림 |
+| `myAsset`          | 내 자산 데이터 수신  | 실시간 스트림      |
+| `myOrder`          | 내 주문 데이터 수신  | 실시간 스트림      |
+| `announcement`     | 공지사항 데이터 수신  | 실시간 스트림      |
+| `indicator`        | 지표 값 데이터 수신  | 실시간 스트림      |
+| `indicator_signal` | 지표 조건 이벤트 수신 | 이벤트 스트림      |
 
 <br />
 
 ## 데이터 유형
 
-WebSocket을 통해 수신할 수 있는 데이터는 스냅샷 데이터와 실시간 스트림의 두가지 유형으로 구분됩니다.
+WebSocket으로 수신하는 데이터 유형은 다음과 같습니다.
 
 * **스냅샷** 데이터란, 요청 시점의 정보를 1회 수신하는 방식입니다.
 * **실시간 스트림**은 WebSocket 연결이 유지되는 동안 지속적으로 정보가 수신되는 방식으로, 데이터 항목에 따라 일정한 갱신 주기마다 또는 이벤트가 발생하는 시점에 정보를 수신할 수 있습니다.
-
-사용자는 WebSocket 채널을 통해 서버로 스냅샷 데이터와 실시간 스트림 데이터 전송을 요청하는 메세지를 송신할 수 있으며, 특정 유형의 데이터만을 요청할 수도 있습니다. 항목 별로 지원하는 데이터 유형을 확인하고 용도에 맞게 조회하여 사용하시기 바랍니다.
+* **이벤트 스트림**은 `indicator_signal`에서 사용하는 방식으로, 구독 이후 지표 조건이 충족되는 시점에만 정보를 수신합니다. 스냅샷은 제공되지 않습니다.
 
 <br />
 
-## 요청 메세지의 구조와 형식
+## 요청 메시지의 구조와 형식
 
-데이터 전송 요청 메세지는 JSON Array형식으로, 아래와 같은 JSON Object들을 포함해야 합니다.
+데이터 전송 요청 메시지는 JSON 배열(Array) 형식이며, 아래의 Object들로 구성됩니다.
+
+```text 요청 메시지 구조
+[
+  {"ticket": "UNIQUE_TICKET"},                         // Ticket Object
+  {"type": "ticker", "codes": ["KRW-BTC", "KRW-ETH"]}, // Data Type Object
+  {"type": "orderbook", "codes": ["KRW-BTC"]},         // Data Type Object
+  {"format": "DEFAULT"}                                // Format Object (선택)
+]
+```
 
 <br />
 
 ### Ticket Object
 
-배열의 첫번째 요소로 Ticket Object를 입력합니다. Ticket Object 명세는 아래와 같습니다.
+배열의 첫 번째 요소로 Ticket Object를 입력합니다.
 
 | 필드명      | 형식     | 필수 여부    | 설명                                          |
 | -------- | ------ | -------- | ------------------------------------------- |
 | `ticket` | String | Required | 요청 티켓의 고유 식별자. UUID 등 고유성을 보장하는 문자열을 사용합니다. |
 
-<br />
-
 ### Data Type Object
 
-배열의 두번째 요소 부터 조회하고자 하는 데이터 요청 Object를 입력합니다. 2개 이상의 Object를 입력하여 동시에 여러 데이터를 요청 및 수신할 수 있습니다. 데이터 구독 요청의 공통 필드인 `type` 필드를 제외한 **항목별 요청 Object 명세와 응답 명세는 항목별 Reference 문서를 참고해주시기 바랍니다.**
+배열의 두 번째 요소 부터 조회하고자 하는 데이터 요청 Object를 입력합니다. 2개 이상의 Object를 입력하여 동시에 여러 데이터를 요청 및 수신할 수 있습니다. 데이터 구독 요청의 공통 필드인 `type` 필드를 제외한 **항목별 요청 Object 명세와 응답 명세는 항목별 Reference 문서를 참고해 주시기 바랍니다.**
 
-| 필드명                | 형식      | 필수 여부       | 설명                                                                                                                          |
-| ------------------ | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `type`             | String  | Required    | 수신하고자 하는 데이터 항목. `ticker`, `trade`, `orderbook`, `candle.{unit}`, `myAsset`, `myOrder`, `announcement` 중 하나를 입력할 수 있습니다.    |
-| `codes`            | String  | Conditional | 조회하고자 하는 페어 목록. type 필드가 `ticker`, `trade`, `orderbook`, `candle.{unit}` 인 경우 필수(Required), `myOrder`인 경우 선택적으로 사용할 수 있습니다. |
-| `level`            | String  | Optional    | 호가 모아보기 단위. type 필드가 `orderbook`인 경우에만 선택적으로 사용할 수 있습니다.                                                                    |
-| `categories`       | List    | Optional    | 수신하고자 하는 공지사항 카테고리 목록. type 필드가 `announcement`인 경우에만 선택적으로 사용할 수 있습니다.                                                      |
-| `include_body`     | Boolean | Optional    | 공지사항 본문 포함 여부. type 필드가 `announcement`인 경우에만 선택적으로 사용할 수 있습니다.                                                              |
-| `is_only_snapshot` | String  | Optional    | 스냅샷만 요청. type 필드가 `ticker`, `trade`, `orderbook`, `candle.{unit}` 인 경우에만 선택적으로 사용할 수 있습니다.                                  |
-| `is_only_realtime` | String  | Optional    | 실시간 스트림만 요청. type 필드가 `ticker`, `trade`, `orderbook`, `candle.{unit}` 인 경우에만 선택적으로 사용할 수 있습니다.                              |
+| 필드명                | 형식            | 필수 여부       | 설명                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`             | String        | Required    | 수신하고자 하는 데이터 항목을 지정합니다. 자세한 내용은 아래 `type` 목록을 참고해 주세요.                                                                                                                                                                                                                                                                      |
+| `codes`            | List\[String] | Conditional | 조회 또는 구독할 페어 코드 목록입니다. 데이터 타입에 따라 필수 여부가 다릅니다.                                                                                                                                                                                                                                                                              |
+| `level`            | String        | Optional    | 호가 모아보기 단위입니다.<br />[호가(Orderbook)](https://docs.upbit.com/kr/reference/websocket-orderbook)에서 사용할 수 있습니다.                                                                                                                                                                                                                  |
+| `categories`       | List\[String] | Optional    | 수신할 공지사항 카테고리 목록입니다.<br />[공지사항(Announcement)](https://docs.upbit.com/kr/reference/websocket-announcement)에서 사용할 수 있습니다.                                                                                                                                                                                                    |
+| `include_body`     | Boolean       | Optional    | 공지사항 본문 포함 여부입니다.<br />[공지사항(Announcement)](https://docs.upbit.com/kr/reference/websocket-announcement)에서 사용할 수 있습니다.                                                                                                                                                                                                       |
+| `timeframe`        | String        | Conditional | 지표 계산에 사용할 캔들 단위입니다.<br />[지표 값(Indicator)](https://docs.upbit.com/kr/reference/websocket-indicator), [지표 조건 이벤트(Indicator Signal)](https://docs.upbit.com/kr/reference/websocket-indicator-signal)에서 사용할 수 있습니다.                                                                                                           |
+| `indicators`       | List\[Object] | Conditional | 구독할 지표 또는 지표 조건 목록입니다. [지표 값(Indicator)](https://docs.upbit.com/kr/reference/websocket-indicator), [지표 조건 이벤트(Indicator Signal)](https://docs.upbit.com/kr/reference/websocket-indicator-signal)에서 사용할 수 있습니다.                                                                                                              |
+| `is_only_snapshot` | Boolean       | Optional    | 스냅샷 데이터만 요청할지 여부입니다.<br />[현재가(Ticker)](https://docs.upbit.com/kr/reference/websocket-ticker), [체결(Trade)](https://docs.upbit.com/kr/reference/websocket-trade), [호가(Orderbook)](https://docs.upbit.com/kr/reference/websocket-orderbook), [캔들(Candle)](https://docs.upbit.com/kr/reference/websocket-candle)에서 사용할 수 있습니다. |
+| `is_only_realtime` | Boolean       | Optional    | 실시간 스트림 데이터만 요청할지 여부입니다. [현재가(Ticker)](https://docs.upbit.com/kr/reference/websocket-ticker), [체결(Trade)](https://docs.upbit.com/kr/reference/websocket-trade), [호가(Orderbook)](https://docs.upbit.com/kr/reference/websocket-orderbook), [캔들(Candle)](https://docs.upbit.com/kr/reference/websocket-candle)에서 사용할 수 있습니다.  |
+
+### type별 Reference
+
+| `type`             | Reference                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `ticker`           | [현재가(Ticker)](https://docs.upbit.com/kr/reference/websocket-ticker)                           |
+| `trade`            | [체결(Trade)](https://docs.upbit.com/kr/reference/websocket-trade)                              |
+| `orderbook`        | [호가(Orderbook)](https://docs.upbit.com/kr/reference/websocket-orderbook)                      |
+| `candle.{unit}`    | [캔들(Candle)](https://docs.upbit.com/kr/reference/websocket-candle)                            |
+| `myAsset`          | [내 자산(MyAsset)](https://docs.upbit.com/kr/reference/websocket-myasset)                        |
+| `myOrder`          | [내 주문 및 체결(MyOrder)](https://docs.upbit.com/kr/reference/websocket-myorder)                   |
+| `announcement`     | [공지사항(Announcement)](https://docs.upbit.com/kr/reference/websocket-announcement)              |
+| `indicator`        | [지표 값(Indicator)](https://docs.upbit.com/kr/reference/websocket-indicator)                    |
+| `indicator_signal` | [지표 조건 이벤트(Indicator Signal)](https://docs.upbit.com/kr/reference/websocket-indicator-signal) |
 
 ### Format Object
 
-배열의 마지막 요소로 Format Object를 입력합니다. 설정에 따라 일반 포맷, SIMPLE 포맷, 또는 배열 포맷으로 데이터를 수신할 수 있습니다. SIMPLE 포맷은 각 필드의 key 값이 축약어 형태로 반환되는 포맷입니다. 예를 들어 `market` 필드는 `mk`으로 표기됩니다. 많은 데이터를 수신하여 데이터 사이즈를 줄이고자 하는 경우 유용하게 사용할 수 있습니다. Format Object 명세는 아래와 같습니다.
+배열의 마지막 요소로 Format Object를 선택적으로 입력합니다. SIMPLE 포맷은 필드 이름을 축약해 반환하므로(예: `code`는 `cd`) 수신 데이터 크기를 줄일 때 유용합니다.
 
-| 필드명      | 형식     | 필수 여부    | 설명                                                                                                                                                                                                                                    |
-| -------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `format` | String | Required | 수신하고자 하는 데이터 포맷입니다. `DEFAULT`,`SIMPLE`,`JSON_LIST`,`SIMPLE_LIST` 중 하나를 입력할 수 있습니다.<br /><br />· `DEFAULT` : 기본 포맷.<br />· `SIMPLE` : 간략한 포맷. 각 필드가 축약어 형태로 반환됩니다.<br />· `JSON_LIST` : 리스트 포맷.<br />· `SIMPLE_LIST` : 축약어 형태의 리스트 포맷. |
-
-### 요청 예제
-
-```json 단일 Ticker 스냅샷/실시간 스트림 조회 요청
-[
-  {"ticket":"3e2c4a9f-f0a7-457f-945e-4b57bde9f1ec"},	
-  {"type":"ticker","codes":["KRW-BTC"]}
-]
-```
-
-```json Trade, Orderbook 스냅샷/실시간 스트림 SIMPLE 포맷 조회 요청
-[
-  {"ticket":"9a65cd93-8786-4202-9b13-bd90e0c8b64b"},
-  {"type":"trade","codes":["KRW-BTC","BTC-BCH"]},
-  {"type":"orderbook","codes":["KRW-BTC","BTC-BCH"]},
-  {"format":"SIMPLE"}
-]
-```
-
-```json 공지사항 실시간 스트림 조회 요청
-[
-  {"ticket":"announcement-monitor"},
-  {"type":"announcement"}
-]
-```
-
-```json 카테고리 필터 및 본문을 포함한 공지사항 실시간 스트림 조회 요청
-[
-  {"ticket":"announcement-monitor"},
-  {
-    "type":"announcement",
-    "categories":["trading","wallet"],
-    "include_body":true
-  }
-]
-```
-
-<br />
-
-## 연결 관리
-
-업비트 WebSocket 서버는 안정적인 연결 관리와 유지를 위한 [PING/PONG Frame](https://tools.ietf.org/html/rfc6455#section-5.5.2)을 지원합니다.
-
-* WebSocket 서버는 기본적으로 아무런 데이터도 수신/발신 되지 않은 채 120초가 경과하면 Idle Timeout으로 WebSocket 연결을 종료합니다.
-* 클라이언트는 서버로 주기적으로 PING Frame을 보내 자동 연결 종료를 방지하고 연결 상태를 확인할 수 있습니다.
-* 대부분의 WebSocket 클라이언트 또는 라이브러리는 연결 유지를 위한 PING 함수 전송 기능이 내장되어 있으므로 사용중인 클라이언트의 사양을 확인하시기 바랍니다.
-* PING Frame 요청을 보내는 별도의 구현이 어려운 경우, "PING" 메세지를 송신하여 연결을 유지할 수 있습니다. 연결이 정상적으로 유지되고 있는 경우, 아래와 같이 서버는 클라이언트에게 10초 간격으로  `UP` 상태 메시지를 전송합니다.
-
-```shell
-$ telsocket -url wss://api.upbit.com/websocket/v1
-Connected!
-PING
-{"status":"UP"}
-{"status":"UP"}
-{"status":"UP"}
-...
-```
-
-<br />
-
-## 압축
-
-업비트 WebSocket 서버는 더 빠르고 효율적인 데이터 전송을 위해 [압축(Compression)](https://tools.ietf.org/html/rfc7692)  기능을 제공합니다.
-
-* 사용중인 WebSocket 클라이언트 또는 라이브러리에서 압축 옵션을 지원하는 경우, 해당 옵션을 활성화하여 압축 형식으로 데이터를 주고 받을 수 있습니다.
-* 전송 구간이 종료되면 압축 데이터는 클라이언트 또는 라이브러리에 의해 압축 해제되어 제공되므로, 사용자는 옵션의 사용 여부와 상관 없이 Raw 데이터를 수신하여 사용할 수 있습니다. 따라서 별도의 압축 관련 구현은 요구되지 않습니다.
+| 필드명    | 형식     | 필수 여부    | 설명                                                                                                                                                                                                                                    |
+| ------ | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| format | String | Optional | 수신하고자 하는 데이터 포맷입니다. `DEFAULT`,`SIMPLE`,`JSON_LIST`,`SIMPLE_LIST` 중 하나를 입력할 수 있습니다.<br /><br />· `DEFAULT` : 기본 포맷.<br />· `SIMPLE` : 간략한 포맷. 각 필드가 축약어 형태로 반환됩니다.<br />· `JSON_LIST` : 리스트 포맷.<br />· `SIMPLE_LIST` : 축약어 형태의 리스트 포맷. |
 
 <br />
 
 ## 연결 및 요청 테스트
 
-WebSocket 클라이언트를 활용하여 간단히 업비트 WebSocket 데이터 수신을 테스트해볼 수 있습니다. 널리 알려진 wscat과 telsocket 클라이언트를 활용한 예제를 제공합니다. 둘 중 하나의 클라이언트를 설치한 뒤, 연결 명령어를 아래와 같이 실행할 수 있습니다.
+### 클라이언트 준비 및 연결
 
-<Callout icon="❗" theme="error">
-  ### **Node.js 설치 안내**
-
-  이 예제는 macOS, Linux뿐 아니라 Windows 환경(명령 프롬프트 또는 PowerShell)에서도 사용 가능합니다. 단, Node.js가 설치되어 있어야 하며, npm 명령이 정상적으로 동작해야 합니다.
-</Callout>
-
-<br />
+wscat 또는 telsocket 클라이언트로 업비트 WebSocket 연결을 간단히 테스트할 수 있습니다.
 
 ```shell Shell - wscat 사용 예제
 $ npm install -g wscat
@@ -247,43 +151,40 @@ Connected!
 
 <br />
 
-연결이 성공적으로 완료되었다면, 아래와 같이 요청 메세지를 전송하여 KRW-BTC 페어의 현재가 실시간 스트림을 구독할 수 있습니다.
+### 첫 요청 보내기
+
+아래와 같이 요청 메시지를 전송하면 KRW-BTC 페어의 현재가 실시간 스트림을 구독할 수 있습니다.
 
 ```shell
 $ telsocket -url wss://api.upbit.com/websocket/v1
 Connected!
 [{"ticket":"test"},{"type":"ticker","codes":["KRW-BTC"]}]
-{"market":"KRW-BTC","opening_price":8450000.00000000,"high_price":8679000.00000000,"low_price":8445000.00000000,"trade_price":8629000.0,"prev_closing_price":8450000.00000000,"acc_trade_price":105514711074.18726000,"change":"RISE","change_price":179000.00000000,"signed_change_price":179000.00000000,"change_rate":0.0211834320,"signed_change_rate":0.0211834320,"ask_bid":"ASK","trade_volume":0.0105675,"acc_trade_volume":12312.36058857,"trade_date":"20180418","trade_time":"100729","trade_timestamp":1524046049000,"acc_ask_volume":5703.42273172,"acc_bid_volume":6608.93785685,"highest_52_week_price":28885000.00000000,"highest_52_week_date":"2018-01-06","lowest_52_week_price":3286000.00000000,"lowest_52_week_date":"2017-09-15","trade_status":"ACTIVE","market_state":"ACTIVE","market_state_for_ios":"ACTIVE","is_trading_suspended":false,"delisting_date":null,"market_warning":"NONE","timestamp":1524046049766,"acc_trade_price_24h":55330325803.78210000,"acc_trade_volume_24h":6448.96200341}
- {"market":"KRW-BTC","opening_price":8450000.00000000,"high_price":8679000.00000000,"low_price":8445000.00000000,"trade_price":8629000.0,"prev_closing_price":8450000.00000000,"acc_trade_price":105515441503.850220000,"change":"RISE","change_price":179000.00000000,"signed_change_price":179000.00000000,"change_rate":0.0211834320,"signed_change_rate":0.0211834320,"ask_bid":"ASK","trade_volume":0.08464824,"acc_trade_volume":12312.44523681,"trade_date":"20180418","trade_time":"100730","trade_timestamp":1524046050000,"acc_ask_volume":5703.50737996,"acc_bid_volume":6608.93785685,"highest_52_week_price":28885000.00000000,"highest_52_week_date":"2018-01-06","lowest_52_week_price":3286000.00000000,"lowest_52_week_date":"2017-09-15","trade_status":"ACTIVE","market_state":"ACTIVE","market_state_for_ios":"ACTIVE","is_trading_suspended":false,"delisting_date":null,"market_warning":"NONE","timestamp":1524046050758,"acc_trade_price_24h":55330325803.78210000,"acc_trade_volume_24h":6448.96200341}
+{"type":"ticker","code":"KRW-BTC","opening_price":109165000.0,"high_price":110117000.0,"low_price":108958000.0,"trade_price":109868000.0,"prev_closing_price":109165000.0,"acc_trade_price":59726546304.62442,"change":"RISE","change_price":703000.0,"signed_change_price":703000.0,"change_rate":0.006439793,"signed_change_rate":0.006439793,"ask_bid":"BID","trade_volume":9.101e-05,"acc_trade_volume":544.24861805,"trade_date":"20260826","trade_time":"072400","trade_timestamp":1787729040682,"acc_ask_volume":271.9810004,"acc_bid_volume":272.26761765,"highest_52_week_price":179869000.0,"highest_52_week_date":"2025-10-09","lowest_52_week_price":88342000.0,"lowest_52_week_date":"2026-08-14","market_state":"ACTIVE","is_trading_suspended":false,"delisting_date":null,"market_warning":"NONE","timestamp":1787729042606,"acc_trade_price_24h":198189163442.74924,"acc_trade_volume_24h":1807.38027625,"stream_type":"SNAPSHOT"}
 ...
 ```
 
-<br />
+`is_only_snapshot`, `is_only_realtime`을 지정하지 않으면 스냅샷을 먼저 수신한 뒤 실시간 스트림을 계속 수신합니다.
 
-특별히 스냅샷만, 혹은 실시간 정보만 받겠다고 명시하지 않았기 때문에 맨 처음 스냅샷 정보가 내려오고 뒤를 이어 실시간 정보를 계속해서 수신할 수 있습니다. 만약 여러 페어의 정보를 동시에 수신하고 싶은 경우 codes 필드에 페어 코드들을 쉼표(,)으로 구분하여 명시합니다.
+### 포맷별 요청 및 응답 예시
 
-<br />
+아래 응답은 설명을 위해 일부 필드와 항목을 생략한 예시입니다.
 
-## 요청 예시
-
-원화-비트코인(KRW-BTC) 마켓과 비트코인-비트코인캐시(KRW-BCH) 마켓의 실시간 체결정보만을 간소화된 포맷(SIMPLE)으로 수신하고 싶은 경우 다음과 같이 요청할 수 있습니다.
+원화-비트코인(KRW-BTC) 페어와 원화-이더리움(KRW-ETH) 페어의 체결 정보를 간소화된 포맷(SIMPLE)으로 수신하고 싶은 경우 다음과 같이 요청할 수 있습니다.
 
 ```text SIMPLE
 $ telsocket -url wss://api.upbit.com/websocket/v1
 Connected!
 
-[{"ticket":"test"},{"type":"trade","codes":["KRW-BTC","BTC-BCH"]},{"format":"SIMPLE"}]
-{"mk":"KRW-BTC","tms":1523531768829,"td":"2018-04-12","ttm":"11:16:03","ttms":1523531763000,"tp":7691000.0,"tv":0.00996719,"ab":"BID","pcp":7429000.00000000,"c":"RISE","cp":262000.00000000,"sid":1523531768829000,"st":"SNAPSHOT"}
- {"mk":"BTC-BCH","tms":1523531745481,"td":"2018-04-12","ttm":"11:15:48","ttms":1523531748370,"tp":0.09601999,"tv":0.18711789,"ab":"BID","pcp":0.09618000,"c":"FALL","cp":0.00016001,"sid":15235317454810000,"st":"SNAPSHOT"}
- {"mk":"KRW-BTC","tms":1523531769250,"td":"2018-04-12","ttm":"11:16:04","ttms":1523531764000,"tp":7691000.0,"tv":0.07580113,"ab":"BID","pcp":7429000.00000000,"c":"RISE","cp":262000.00000000,"sid":1523531769250000,"st":"REALTIME"}
- ...
+[{"ticket":"test"},{"type":"trade","codes":["KRW-BTC","KRW-ETH"]},{"format":"SIMPLE"}]
+{"ty":"trade","cd":"KRW-BTC","tms":1787728554853,"td":"2026-08-26","ttm":"07:15:54","ttms":1787728554797,"tp":109847000.0,"tv":0.00509799,"ab":"ASK","pcp":109165000.0,"c":"RISE","cp":682000.0,"sid":17877285547970000,"bap":109867000,"bas":0.0099545,"bbp":109847000,"bbs":0.1583673,"st":"SNAPSHOT"}
+...
 ```
 
 ```text JSON_LIST
 $ telsocket -url wss://api.upbit.com/websocket/v1
 Connected!
 
-[{"ticket":"test"}, {"type": "orderbook", "codes": ["KRW-BTC", "KRW-ETH", "KRW-XRP"], {"format":"JSON_LIST"}]
+[{"ticket":"test"},{"type":"orderbook","codes":["KRW-BTC","KRW-ETH","KRW-XRP"]},{"format":"JSON_LIST"}]
 
 [
   {
@@ -298,13 +199,6 @@ Connected!
         "bid_price": 148960000.0,
         "ask_size": 0.07029618,
         "bid_size": 0.03754714
-      },
-      ...
-      {
-        "ask_price": 3123.0,
-        "bid_price": 3064.0,
-        "ask_size": 27866.74745758,
-        "bid_size": 74293.14839192
       }
     ],
     "stream_type": "SNAPSHOT",
@@ -317,7 +211,7 @@ Connected!
 $ telsocket -url wss://api.upbit.com/websocket/v1
 Connected!
 
-[{"ticket":"test"}, {"type": "orderbook", "codes": ["KRW-BTC", "KRW-ETH", "KRW-XRP"], {"format":"SIMPLE_LIST"}]
+[{"ticket":"test"},{"type":"orderbook","codes":["KRW-BTC","KRW-ETH","KRW-XRP"]},{"format":"SIMPLE_LIST"}]
 
 [
   {
@@ -332,34 +226,145 @@ Connected!
         "bp": 149054000,
         "as": 0.02035833,
         "bs": 0.03354488
-      },
-      {
-        "ap": 149062000,
-        "bp": 149018000,
-        "as": 0.01108025,
-        "bs": 0.01176719
-      },
-      {
-        "ap": 149063000,
-        "bp": 149017000,
-        "as": 0.00409224,
-        "bs": 0.00670897
-...
+      }
+    ],
     "lv": 0
   }
 ]
 ```
 
-이 외에도 아래와 같은 요청 예시를 소개하오니, 요청 형식 확인 및 사용에 참고하시기 바랍니다.
+<Accordion title="그 외 요청 예시" icon="fa-info-circle">
+  - KRW-BTC, BTC-XRP 페어의 실시간 체결 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"trade","codes":["KRW-BTC","BTC-XRP"]}]
 
-* KRW-BTC, BTC-XRP 페어의 실시간 체결 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"trade","codes":["KRW-BTC","BTC-XRP"]}]
-* KRW-BTC, BTC-XRP 페어의 실시간 호가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"orderbook","codes":["KRW-BTC","BTC-XRP"]}]
-* KRW-BTC 페어의 1~~3호가, BTC-XRP 페어의 실시간 1~~5호가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"orderbook","codes":["KRW-BTC.3","BTC-XRP.5"]}]
-* KRW-BTC 페어의 체결 정보, KRW-ETH 페어의 실시간 호가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"trade","codes":["KRW-BTC"]},{"type":"orderbook","codes":["KRW-ETH"]}]
-* KRW-BTC 페어의 체결, KRW-ETH 페어의 호가, KRW-EOS 페어의 현재가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"trade","codes":["KRW-BTC"]},{"type":"orderbook","codes":["KRW-ETH"]},{"type":"ticker", "codes":["KRW-EOS"]}]
-* 공지사항 실시간 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"announcement"}]
+  - KRW-BTC, BTC-XRP 페어의 실시간 호가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"orderbook","codes":["KRW-BTC","BTC-XRP"]}]
 
-# Sibling pages
+  - KRW-BTC 페어의 1\~3호가, BTC-XRP 페어의 실시간 1\~5호가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"orderbook","codes":["KRW-BTC.3","BTC-XRP.5"]}]
+
+  - KRW-BTC 페어의 체결 정보, KRW-ETH 페어의 실시간 호가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"trade","codes":["KRW-BTC"]},{"type":"orderbook","codes":["KRW-ETH"]}]
+
+  - KRW-BTC 페어의 체결, KRW-ETH 페어의 호가, KRW-XRP 페어의 현재가 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"trade","codes":["KRW-BTC"]},{"type":"orderbook","codes":["KRW-ETH"]},{"type":"ticker", "codes":["KRW-XRP"]}]
+
+  - 공지사항 실시간 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"announcement"}]
+
+  - trade, wallet 카테고리의 공지사항을 본문 포함하여 실시간 스트림 구독<br />\[{"ticket":"UNIQUE_TICKET"},{"type":"announcement","categories":["trade","wallet"],"include_body":true}]
+</Accordion>
+
+<br />
+
+## 연결 관리
+
+### 연결 유지
+
+업비트 WebSocket 서버는 안정적인 연결 관리와 유지를 위한 [PING/PONG Frame](https://tools.ietf.org/html/rfc6455#section-5.5.2)을 지원합니다.
+
+* WebSocket 서버는 기본적으로 아무런 데이터도 송수신되지 않은 채 120초가 경과하면 Idle Timeout으로 WebSocket 연결을 종료합니다.
+* 클라이언트는 서버로 주기적으로 PING Frame을 보내 자동 연결 종료를 방지하고 연결 상태를 확인할 수 있습니다.
+* PING Frame 요청을 보내는 별도의 구현이 어려운 경우, `PING` 메시지를 송신하여 연결을 유지할 수 있습니다. 연결이 정상적으로 유지되고 있는 경우, 아래와 같이 서버는 클라이언트에게 10초 간격으로  `UP` 상태 메시지를 전송합니다.
+
+```shell
+$ telsocket -url wss://api.upbit.com/websocket/v1
+Connected!
+PING
+{"status":"UP"}
+{"status":"UP"}
+{"status":"UP"}
+...
+```
+
+### Private WebSocket 동시 연결 수 제한
+
+Private WebSocket에는 요청 수 제한과 별도로 **포켓별 동시 연결 수 제한**이 적용됩니다. Public WebSocket(`wss://api.upbit.com/websocket/v1`)은 적용 대상이 아닙니다.
+
+| Endpoint                                   | 포켓별 최대 동시 연결 수 |
+| ------------------------------------------ | -------------- |
+| `wss://api.upbit.com/websocket/v1/private` | 5개             |
+| `wss://api.upbit.com/websocket/v1/info`    | 5개             |
+
+* 동시 연결 수는 연결에 사용한 API Key가 속한 포켓을 기준으로 산정하며, 서로 다른 포켓은 각각 독립된 한도를 가집니다.
+* 사용하지 않는 연결은 종료하고, 같은 Endpoint가 지원하는 여러 데이터 타입은 하나의 연결에서 함께 구독해 주세요.
+* 한도를 초과한 신규 연결 요청은 HTTP `429 Too Many Requests`와 `too_many_connections` 오류로 거부됩니다. 응답 예시는 <Anchor target="_blank" href="#연결-단계-에러">연결 단계 에러</Anchor>를 참고해 주세요.
+* 동시 연결 수 한도는 서비스 상황에 따라 변경되거나 추가 제한이 적용될 수 있습니다.
+
+<br />
+
+## 압축
+
+업비트 WebSocket 서버는 더 빠르고 효율적인 데이터 전송을 위해 [압축(Compression)](https://tools.ietf.org/html/rfc7692)  기능을 제공합니다.
+
+* 사용 중인 WebSocket 클라이언트 또는 라이브러리에서 압축 옵션을 지원하는 경우, 해당 옵션을 활성화하여 압축 형식으로 데이터를 주고받을 수 있습니다.
+* 압축 해제는 클라이언트 또는 라이브러리가 처리하므로 별도로 구현할 필요가 없습니다.
+
+<br />
+
+## 요청 수 제한
+
+WebSocket 요청 수 제한 정책은 [요청 수 제한(Rate Limits)](https://docs.upbit.com/kr/reference/rate-limits) 문서를 참고해 주세요.
+
+<br />
+
+## 에러 안내
+
+WebSocket 에러는 발생 시점에 따라 구분됩니다.
+
+* **연결 단계(Handshake) 에러:** 연결이 수립되기 전에 HTTP 응답으로 반환됩니다. [연결 단계 에러](#연결-단계-에러)를 참고해 주세요.
+* **연결 이후 에러:** 연결 수립 후 요청 메시지를 처리하는 과정에서 아래 JSON 형식으로 반환됩니다.
+
+WebSocket 연결 후 요청에 대한 에러 발생 시, 응답은 다음과 같은 JSON 형식으로 반환됩니다.
+
+```json Error Response
+{
+  "error": {
+    "name": "ERROR_NAME",
+    "message": "ERROR_MESSAGE"
+  }
+}
+```
+
+```json Example - WRONG_FORMAT
+{
+  "error": {
+    "name": "WRONG_FORMAT",
+    "message": "Format이 맞지 않습니다."
+  }
+}
+```
+
+반환될 수 있는 주요 `error.name` 목록은 아래와 같습니다.
+
+| `error.name`       | 발생 이유                         |
+| ------------------ | ----------------------------- |
+| `INVALID_AUTH`     | 인증 정보 누락 또는 인증 토큰 검증 실패       |
+| `WRONG_FORMAT`     | 요청 형식 위반                      |
+| `NO_TICKET`        | 티켓 필드 누락                      |
+| `NO_TYPE`          | 타입 필드 누락                      |
+| `NO_CODES`         | 코드 필드 누락                      |
+| `INVALID_PARAM`    | 필수 요청 파라미터 누락 또는 지원하지 않는 값 요청 |
+| `TOO_MANY_REQUEST` | 데이터 요청 메시지 한도 초과              |
+
+에러 응답의 `message` 값은 변경될 수 있으므로, 오류 처리 시에는 `error.name` 값을 기준으로 판단해 주세요. 요청 검증에 실패하거나 요청 한도를 초과하면 서버는 에러 응답을 전송한 뒤 WebSocket 연결을 종료합니다.
+
+### 연결 단계 에러
+
+아래 에러는 WebSocket 연결 요청 시 HTTP 응답으로 반환되며, 이 경우 연결이 수립되지 않습니다. 클라이언트 또는 라이브러리에 따라 연결 실패로만 표시될 수 있으므로, HTTP 상태 코드와 응답 본문을 확인해 주세요.
+
+| HTTP Status Code        | `error.name`             | 발생 이유                                                                                             |
+| ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| `401 Unauthorized`      | `no_authorization_token` | Private WebSocket 연결 요청에 `Authorization` 헤더가 없음 (헤더 설정 미지원 클라이언트 포함)                              |
+| `401 Unauthorized`      | `invalid_jwt`            | `Authorization` 헤더 값이 유효한 Bearer JWT 형식이 아님                                                       |
+| `401 Unauthorized`      | `invalid_access_key`     | JWT 서명이 맞지 않거나 `access_key`·`nonce` 클레임이 없음                                                       |
+| `429 Too Many Requests` | —                        | WebSocket 연결 요청 수 제한(초당 5회) 초과. [요청 수 제한](#요청-수-제한) 참고                                            |
+| `429 Too Many Requests` | `too_many_connections`   | Private WebSocket 동시 연결 수 제한 초과. [Private WebSocket 동시 연결 수 제한](#private-websocket-동시-연결-수-제한) 참고 |
+
+```json Example - too_many_connections
+{
+  "error": {
+    "name": "too_many_connections",
+    "message": "허용된 Private WebSocket 동시 연결 수를 초과했습니다."
+  }
+}
+```
+
+# 같은 수준의 페이지
 
 * [개요](https://docs.upbit.com/kr/reference/api-overview.md)
 * [인증](https://docs.upbit.com/kr/reference/auth.md)
