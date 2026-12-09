@@ -15,7 +15,9 @@ var watchCmd = &cobra.Command{
   upbit watch trade KRW-BTC
   upbit watch candle KRW-BTC -i 1m
   upbit watch my-order
-  upbit watch my-asset`,
+  upbit watch my-asset
+  upbit watch announcement -c trade
+  upbit watch indicator KRW-BTC -i 5m -I rsi:period=14`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return cmd.Help()
 	},

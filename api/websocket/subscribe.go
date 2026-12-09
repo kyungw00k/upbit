@@ -22,6 +22,23 @@ type SubscriptionType struct {
 	Codes          []string `json:"codes,omitempty"`
 	IsOnlySnapshot bool     `json:"is_only_snapshot,omitempty"`
 	IsOnlyRealtime bool     `json:"is_only_realtime,omitempty"`
+
+	// announcement
+	Categories  []string `json:"categories,omitempty"`
+	IncludeBody bool     `json:"include_body,omitempty"`
+
+	// indicator / indicator_signal
+	Timeframe  string      `json:"timeframe,omitempty"`
+	Indicators []Indicator `json:"indicators,omitempty"`
+}
+
+// Indicator is one entry of an indicator / indicator_signal subscription.
+// Trigger and EventParams are set only for indicator_signal.
+type Indicator struct {
+	Type        string                 `json:"type"`
+	Params      map[string]interface{} `json:"params"`
+	Trigger     string                 `json:"trigger,omitempty"`
+	EventParams map[string]interface{} `json:"event_params,omitempty"`
 }
 
 // BuildSubscribeMessage creates a subscription request message.
@@ -58,6 +75,18 @@ func BuildSubscribeMessageWithOptions(ticket string, types []SubscriptionType, f
 		}
 		if t.IsOnlyRealtime {
 			obj["is_only_realtime"] = true
+		}
+		if len(t.Categories) > 0 {
+			obj["categories"] = t.Categories
+		}
+		if t.IncludeBody {
+			obj["include_body"] = true
+		}
+		if t.Timeframe != "" {
+			obj["timeframe"] = t.Timeframe
+		}
+		if len(t.Indicators) > 0 {
+			obj["indicators"] = t.Indicators
 		}
 		msg = append(msg, obj)
 	}

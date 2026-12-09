@@ -217,6 +217,11 @@ func getValidMarkets(ctx context.Context) map[string]bool {
 
 // runPrivateStream Private WebSocket 스트림 실행 (인증 필요)
 func runPrivateStream(cmd *cobra.Command, subs []ws.SubscriptionType, fmtFn lineFormatter, modelFn tuiModelFactory) error {
+	return runAuthStream(cmd, ws.PrivateURL, subs, fmtFn, modelFn)
+}
+
+// runAuthStream 인증이 필요한 WebSocket 엔드포인트(private, info) 스트림 실행
+func runAuthStream(cmd *cobra.Command, url string, subs []ws.SubscriptionType, fmtFn lineFormatter, modelFn tuiModelFactory) error {
 	// 인증 확인
 	cfg, err := config.Load()
 	if err != nil {
@@ -226,7 +231,7 @@ func runPrivateStream(cmd *cobra.Command, subs []ws.SubscriptionType, fmtFn line
 		return fmt.Errorf("%s", i18n.T(i18n.ErrAuthRequired))
 	}
 
-	client := ws.NewWSClient(ws.PrivateURL, ws.WithAuth(cfg.AccessKey, cfg.SecretKey))
+	client := ws.NewWSClient(url, ws.WithAuth(cfg.AccessKey, cfg.SecretKey))
 	return runStream(cmd, client, subs, fmtFn, modelFn)
 }
 

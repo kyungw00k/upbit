@@ -47,7 +47,7 @@ upbit withdraw list/show/request/cancel
 upbit travelrule vasps/verify-txid/verify-uuid
 
 # 실시간 (WebSocket)
-upbit watch ticker/orderbook/trade/candle/my-order/my-asset
+upbit watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator
 
 # 유틸
 upbit api-keys                         # API 키 (만료 필터)

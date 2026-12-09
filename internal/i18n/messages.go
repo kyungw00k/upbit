@@ -249,6 +249,16 @@ const (
 	MsgWatchMyAssetShort   Key = "MsgWatchMyAssetShort"
 	FlagWatchIntervalUsage Key = "FlagWatchIntervalUsage"
 
+	MsgWatchAnnouncementShort Key = "MsgWatchAnnouncementShort"
+	MsgWatchIndicatorShort    Key = "MsgWatchIndicatorShort"
+	MsgWatchIndicatorLong     Key = "MsgWatchIndicatorLong"
+	FlagWatchCategoryUsage    Key = "FlagWatchCategoryUsage"
+	FlagWatchBodyUsage        Key = "FlagWatchBodyUsage"
+	FlagWatchTimeframeUsage   Key = "FlagWatchTimeframeUsage"
+	FlagWatchIndicatorUsage   Key = "FlagWatchIndicatorUsage"
+	ErrIndicatorSpec          Key = "ErrIndicatorSpec"
+	MsgWatchBodyOmitted       Key = "MsgWatchBodyOmitted"
+
 	ErrMarketNotFound Key = "ErrMarketNotFound"
 	ErrSubscribeBuild Key = "ErrSubscribeBuild"
 	ErrSubscribeSend  Key = "ErrSubscribeSend"
@@ -689,6 +699,27 @@ var ko = map[Key]string{
 	MsgWatchMyAssetShort:   "내 자산 실시간 스트림 (인증 필요)",
 	FlagWatchIntervalUsage: "캔들 단위 (1s, 1m, 3m, 5m, 10m, 15m, 30m, 60m, 240m)",
 
+	MsgWatchAnnouncementShort: "공지사항 실시간 스트림 (인증 필요)",
+	MsgWatchIndicatorShort:    "기술적 지표 값·조건 이벤트 실시간 스트림 (인증 필요)",
+	MsgWatchIndicatorLong: `기술적 지표를 구독합니다. 캔들이 마감될 때 전송되며 구독 직후에는 데이터가 없습니다.
+
+지표는 -I 로 지정합니다 (여러 번 가능): type[:key=value,...][@trigger[:key=value,...]]
+  @trigger 가 없으면 지표 값(indicator)을 캔들 마감마다 수신하고,
+  @trigger 가 있으면 조건이 충족으로 바뀌는 시점의 이벤트(indicator_signal)만 수신합니다.
+
+지표: volume, rsi, moving_average, ma_crossover, bollinger_bands, macd
+트리거: volume_spike(multiplier) | overbought, oversold(threshold) |
+        price_cross_above, price_cross_below | golden_cross, dead_cross |
+        zero_cross_above, zero_cross_below
+지원하는 파라미터 값은 https://docs.upbit.com/kr/reference/websocket-indicator 참고.
+KRW 마켓만 지원하며, 마켓 수 × 지표 수는 100 이하여야 합니다.`,
+	FlagWatchCategoryUsage:  "공지 카테고리 (notice, trade, wallet, maintenance, digital_asset, nft, service, event; 생략 시 전체)",
+	FlagWatchBodyUsage:      "공지 본문(Markdown) 포함",
+	FlagWatchTimeframeUsage: "지표 계산 캔들 단위 (5m, 15m, 60m, 240m, 1d)",
+	FlagWatchIndicatorUsage: "지표 지정, 반복 가능 (예: rsi:period=14, rsi:period=14@overbought:threshold=70)",
+	MsgWatchBodyOmitted:     "(본문이 커서 제공되지 않았습니다. 위 URL에서 확인하세요)",
+	ErrIndicatorSpec:        "지표 형식이 올바르지 않습니다: %q (형식: type[:key=value,...][@trigger[:key=value,...]])",
+
 	ErrMarketNotFound: "존재하지 않는 마켓: %s\n\n유효한 마켓 목록은 'upbit market' 명령으로 확인하세요",
 	ErrSubscribeBuild: "구독 메시지 생성 실패",
 	ErrSubscribeSend:  "구독 전송 실패",
@@ -1113,6 +1144,27 @@ var en = map[Key]string{
 	MsgWatchMyOrderShort:   "Real-time my orders stream (auth required)",
 	MsgWatchMyAssetShort:   "Real-time my assets stream (auth required)",
 	FlagWatchIntervalUsage: "Candle unit (1s, 1m, 3m, 5m, 10m, 15m, 30m, 60m, 240m)",
+
+	MsgWatchAnnouncementShort: "Real-time announcement stream (auth required)",
+	MsgWatchIndicatorShort:    "Real-time technical indicator values and signal events (auth required)",
+	MsgWatchIndicatorLong: `Subscribe to technical indicators. Data is sent when a candle closes; nothing arrives right after subscribing.
+
+Pass indicators with -I (repeatable): type[:key=value,...][@trigger[:key=value,...]]
+  without @trigger: indicator values on every candle close (indicator)
+  with @trigger:    an event only when the condition becomes true (indicator_signal)
+
+Indicators: volume, rsi, moving_average, ma_crossover, bollinger_bands, macd
+Triggers:   volume_spike(multiplier) | overbought, oversold(threshold) |
+            price_cross_above, price_cross_below | golden_cross, dead_cross |
+            zero_cross_above, zero_cross_below
+Supported parameter values: https://docs.upbit.com/kr/reference/websocket-indicator
+KRW markets only; markets x indicators must not exceed 100.`,
+	FlagWatchCategoryUsage:  "Announcement categories (notice, trade, wallet, maintenance, digital_asset, nft, service, event; default all)",
+	FlagWatchBodyUsage:      "Include announcement body (Markdown)",
+	FlagWatchTimeframeUsage: "Candle unit for indicator calculation (5m, 15m, 60m, 240m, 1d)",
+	FlagWatchIndicatorUsage: "Indicator spec, repeatable (e.g. rsi:period=14, rsi:period=14@overbought:threshold=70)",
+	MsgWatchBodyOmitted:     "(body omitted by the server because it is too large; see the URL above)",
+	ErrIndicatorSpec:        "Invalid indicator spec: %q (format: type[:key=value,...][@trigger[:key=value,...]])",
 
 	ErrMarketNotFound: "Market not found: %s\n\nCheck available markets with 'upbit market' command",
 	ErrSubscribeBuild: "Failed to build subscribe message",

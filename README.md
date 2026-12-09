@@ -109,7 +109,7 @@ upbit balance                                   # 포트폴리오 (KRW 평가액
 | 시세 | `ticker`, `candle`, `orderbook`, `trades`, `market`, `tick-size` |
 | 거래 | `buy`, `sell`, `balance`, `order list/show/cancel/replace` |
 | 입출금 | `wallet`, `deposit list/show/address`, `withdraw list/show/request` |
-| 실시간 | `watch ticker/orderbook/trade/candle/my-order/my-asset` |
+| 실시간 | `watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator` |
 | 유틸리티 | `tool-schema`, `api-keys`, `cache`, `update` |
 
 ## 출력
@@ -136,7 +136,7 @@ export UPBIT_SECRET_KEY=your_secret_key
 ```
 
 시세 조회 명령어는 인증 없이 사용할 수 있습니다.
-거래, 입출금, 실시간 개인 스트림(`watch my-order`, `watch my-asset`)은 인증이 필요합니다.
+거래, 입출금, 실시간 개인 스트림(`watch my-order`, `watch my-asset`, `watch announcement`, `watch indicator`)은 인증이 필요합니다.
 
 ## 실시간 TUI
 

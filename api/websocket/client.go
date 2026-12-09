@@ -5,6 +5,7 @@ package websocket
 import (
 	"context"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"sync"
@@ -20,6 +21,8 @@ const (
 	PublicURL = "wss://api.upbit.com/websocket/v1"
 	// PrivateURL is the WebSocket endpoint for account and order data (Exchange).
 	PrivateURL = "wss://api.upbit.com/websocket/v1/private"
+	// InfoURL is the private WebSocket endpoint for indicator / indicator_signal streams.
+	InfoURL = "wss://api.upbit.com/websocket/v1/info"
 
 	defaultPingInterval = 30 * time.Second
 	defaultPongWait     = 10 * time.Second
@@ -116,6 +119,11 @@ func (c *WSClient) connectWithRetry(ctx context.Context) error {
 		if err == nil {
 			return nil
 		}
+		// Auth failures and the per-pocket connection cap do not clear by retrying.
+		if apiErr, ok := api.AsAPIError(err); ok &&
+			(apiErr.StatusCode == http.StatusUnauthorized || apiErr.Code == "too_many_connections") {
+			return err
+		}
 		lastErr = err
 	}
 	return fmt.Errorf("WebSocket connection failed after %d attempts: %w", c.maxRetries+1, lastErr)
@@ -140,8 +148,15 @@ func (c *WSClient) dial(ctx context.Context) error {
 		header.Set("Authorization", "Bearer "+token)
 	}
 
-	conn, _, err := dialer.DialContext(ctx, c.url, header)
+	conn, resp, err := dialer.DialContext(ctx, c.url, header)
 	if err != nil {
+		// A rejected handshake carries the reason in the HTTP response
+		// (e.g. 429 too_many_connections); surface it instead of "bad handshake".
+		if resp != nil {
+			body, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			return api.ParseAPIError(body, resp.StatusCode)
+		}
 		return err
 	}
 

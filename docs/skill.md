@@ -338,6 +338,23 @@ Real-time my orders stream (auth required)
 #### `upbit watch my-asset`
 Real-time my assets stream (auth required)
 
+#### `upbit watch announcement`
+Real-time announcement stream (auth required)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `category` | array | Announcement categories (notice, trade, wallet, maintenance, digital_asset, nft, service, event; default all) |
+| `body` | boolean | Include announcement body (Markdown) |
+
+#### `upbit watch indicator`
+Real-time technical indicator values and signal events (auth required). Data arrives only when a candle closes.
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `interval` | string | Candle unit for indicator calculation (5m, 15m, 60m, 240m, 1d) |
+| `indicator` | array | Indicator spec `type[:key=value,...][@trigger[:key=value,...]]`, repeatable **(req)**. Without `@trigger`: values on every candle close. With `@trigger`: event only when the condition becomes true. e.g. `rsi:period=14`, `rsi:period=14@overbought:threshold=70`, `macd:fast=12,slow=26,signal_period=9@golden_cross` |
+| `market` | array | Market code, KRW markets only (e.g. KRW-BTC) **(req)** |
+
 ### Utilities
 
 #### `upbit api-keys`

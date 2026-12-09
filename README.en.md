@@ -109,7 +109,7 @@ Run `upbit --help` for full list. Key commands:
 | Market Data | `ticker`, `candle`, `orderbook`, `trades`, `market`, `tick-size` |
 | Trading | `buy`, `sell`, `balance`, `order list/show/cancel/replace` |
 | Wallet | `wallet`, `deposit list/show/address`, `withdraw list/show/request` |
-| Real-time | `watch ticker/orderbook/trade/candle/my-order/my-asset` |
+| Real-time | `watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator` |
 | Utilities | `tool-schema`, `api-keys`, `cache`, `update` |
 
 ## Output
@@ -136,7 +136,7 @@ export UPBIT_SECRET_KEY=your_secret_key
 ```
 
 Market data commands work without authentication.
-Trading, deposits/withdrawals, and personal WebSocket streams (`watch my-order`, `watch my-asset`) require authentication.
+Trading, deposits/withdrawals, and personal WebSocket streams (`watch my-order`, `watch my-asset`, `watch announcement`, `watch indicator`) require authentication.
 
 ## Real-time TUI
 

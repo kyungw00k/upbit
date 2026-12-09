@@ -142,6 +142,37 @@ type MyAssetItem struct {
 	Locked   float64 `json:"locked"`
 }
 
+// AnnouncementStream is a WebSocket announcement stream message.
+type AnnouncementStream struct {
+	Type          string `json:"type"`
+	EventType     string `json:"event_type"` // CREATED, UPDATED
+	UUID          string `json:"uuid"`
+	Title         string `json:"title"`
+	Category      string `json:"category"`
+	URL           string `json:"url"`
+	FirstListedAt string `json:"first_listed_at"`
+	ListedAt      string `json:"listed_at"`
+	Timestamp     int64  `json:"timestamp"`
+	StreamType    string `json:"stream_type"`
+	Body          string `json:"body,omitempty"`
+}
+
+// IndicatorStream is a WebSocket indicator / indicator_signal stream message.
+// Trigger and EventParams are present only for indicator_signal.
+type IndicatorStream struct {
+	Type              string                 `json:"type"`
+	Code              string                 `json:"code"`
+	Timeframe         string                 `json:"timeframe"`
+	Indicator         string                 `json:"indicator"`
+	Params            map[string]interface{} `json:"params"`
+	Trigger           string                 `json:"trigger,omitempty"`
+	EventParams       map[string]interface{} `json:"event_params,omitempty"`
+	Value             map[string]float64     `json:"value"`
+	CandleDateTimeUTC string                 `json:"candle_date_time_utc"`
+	Timestamp         int64                  `json:"timestamp"`
+	StreamType        string                 `json:"stream_type"`
+}
+
 // StreamMessage is a minimal message used to identify the stream type.
 type StreamMessage struct {
 	Type string `json:"type"`
