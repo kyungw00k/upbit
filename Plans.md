@@ -43,6 +43,10 @@ upbit order list/show/cancel/replace/chance
 # 코인빌리기 (메인포켓 키 + lending 권한)
 upbit lending chance/borrow/repay/add-collateral/list/show/status
 
+# 포켓 (키가 속한 포켓에서 실행, 포켓 관리는 메인포켓 키)
+upbit pocket list/balance/apikeys
+upbit pocket transfer send/list, pocket universal send/list
+
 # 입출금 (인증 필요)
 upbit wallet                           # 서비스 상태
 upbit deposit list/show/address

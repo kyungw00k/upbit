@@ -9,6 +9,10 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/kyungw00k/upbit)](https://github.com/kyungw00k/upbit/releases)
 
+> [!WARNING]
+> 비공식 도구입니다. 주문·출금·자산 이전·코인빌리기는 실제 자산에 대해 실행되며 되돌릴 수 없는 경우가 있습니다.
+> 이 CLI를 사용해 발생한 투자 손실이나 그 밖의 손해에 대해 제작자는 책임지지 않습니다. 사용에 따른 판단과 책임은 사용자 본인에게 있습니다.
+
 ## 데모
 
 ![demo](docs/demo.ko.gif)
@@ -69,7 +73,8 @@ func main() {
 | 시세 조회 | `github.com/kyungw00k/upbit/api/quotation` | 시세 데이터 (현재가, 캔들, 호가, 체결) |
 | 거래 | `github.com/kyungw00k/upbit/api/exchange` | 거래 (잔고, 주문) |
 | 코인빌리기 | `github.com/kyungw00k/upbit/api/lending` | 코인빌리기 (가능 정보, 신청, 상환, 내역) |
-| 입출금 | `github.com/kyungw00k/upbit/api/wallet` | 입금 및 출금 |
+| 입출금 | `github.com/kyungw00k/upbit/api/wallet` | 입금, 출금, 트래블룰 검증 |
+| 포켓 | `github.com/kyungw00k/upbit/api/pocket` | 포켓 목록·잔고·API 키, 포켓 간 자산 이전 |
 | WebSocket | `github.com/kyungw00k/upbit/api/websocket` | 자동 재연결 실시간 스트리밍 |
 | 타입 | `github.com/kyungw00k/upbit/types` | 데이터 모델 (Ticker, Candle, Order 등) |
 
@@ -107,10 +112,11 @@ upbit balance                                   # 포트폴리오 (KRW 평가액
 
 | 카테고리 | 명령어 |
 |---------|--------|
-| 시세 | `ticker`, `candle`, `orderbook`, `trades`, `market`, `tick-size` |
-| 거래 | `buy`, `sell`, `balance`, `order list/show/cancel/replace` |
+| 시세 | `ticker`, `candle`, `orderbook`, `orderbook-levels`, `trades`, `market`, `tick-size` |
+| 거래 | `buy`, `sell`, `balance`, `order list/show/cancel/replace/chance` |
 | 코인빌리기 | `lending chance/borrow/repay/add-collateral/list/show/status` |
-| 입출금 | `wallet`, `deposit list/show/address`, `withdraw list/show/request` |
+| 입출금 | `wallet`, `deposit list/show/address`, `deposit address create`, `withdraw list/show/request/cancel`, `travelrule vasps/verify-txid/verify-uuid` |
+| 포켓 | `pocket list/balance/apikeys`, `pocket transfer send/list`, `pocket universal send/list` |
 | 실시간 | `watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator` |
 | 유틸리티 | `tool-schema`, `api-keys`, `cache`, `update` |
 
@@ -198,6 +204,25 @@ upbit lending status --id <identifier>                           # 요청 처리
 - **되돌릴 수 없는 동작**: 담보를 추가한 건은 이후 추가 신청을 할 수 없습니다. `repay --with-collateral`은 담보를 시장에서 처분해 전액 상환하며 별도 수수료가 붙습니다.
 - **LTV 관리**: 업비트는 LTV 알림을 제공하지 않습니다. LTV가 강제상환 기준에 닿으면 담보가 처분되므로 `lending list`로 주기적으로 확인하세요.
 - 쓰기 명령은 실행 전 확인을 받습니다(기본값: 아니오). 스크립트에서는 `--force`가 필요합니다.
+
+## 포켓
+
+포켓은 업비트 계정 하나 안에서 자산을 목적별로 나눠 담는 칸입니다. 메인포켓 1개가 기본으로 있고 서브포켓을 최대 5개까지 만들 수 있습니다.
+
+**어느 포켓에서 실행되는지는 API 키가 정합니다.** `buy`, `sell`, `balance`, `order` 등은 그 키를 발급한 포켓에 대해 동작하며, 포켓을 고르는 옵션은 없습니다. 다른 포켓에서 거래하려면 그 포켓의 키로 바꿔 실행하세요.
+
+```bash
+upbit pocket list                                        # 포켓 목록과 UUID
+upbit pocket balance <uuid>                              # 서브포켓 잔고
+upbit pocket apikeys                                     # 포켓별 API 키
+upbit pocket transfer send <to> KRW 100000               # 이 키의 포켓에서 다른 포켓으로 이전
+upbit pocket universal send <from> <to> KRW 100000       # 메인포켓 키로 임의의 두 포켓 사이 이전
+upbit pocket transfer list                               # 이전 내역
+```
+
+- `pocket list/balance/apikeys/universal`은 메인포켓 키에 포켓관리 권한이 있어야 합니다. `pocket transfer`는 서브포켓 키에서 씁니다.
+- 요청 수 제한과 인증 웹소켓의 동시 연결 수 제한은 포켓 단위로 적용됩니다.
+- 서브포켓은 외부 입출금을 할 수 없고, `lending`은 메인포켓 키로만 쓸 수 있습니다.
 
 ## 캔들 캐시
 

@@ -9,6 +9,10 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/kyungw00k/upbit)](https://github.com/kyungw00k/upbit/releases)
 
+> [!WARNING]
+> This is an unofficial tool. Orders, withdrawals, asset transfers, and lending act on real assets and may be irreversible.
+> The authors are not responsible for investment losses or any other damage arising from the use of this CLI. You use it at your own judgment and risk.
+
 ## Demo
 
 ![demo](docs/demo.gif)
@@ -69,7 +73,8 @@ func main() {
 | Quotation | `github.com/kyungw00k/upbit/api/quotation` | Market data (ticker, candle, orderbook, trades) |
 | Exchange | `github.com/kyungw00k/upbit/api/exchange` | Trading (accounts, orders) |
 | Lending | `github.com/kyungw00k/upbit/api/lending` | Lending (availability, borrow, repay, history) |
-| Wallet | `github.com/kyungw00k/upbit/api/wallet` | Deposits and withdrawals |
+| Wallet | `github.com/kyungw00k/upbit/api/wallet` | Deposits, withdrawals, travel rule verification |
+| Pocket | `github.com/kyungw00k/upbit/api/pocket` | Pocket list, balances, API keys, transfers between pockets |
 | WebSocket | `github.com/kyungw00k/upbit/api/websocket` | Real-time streaming with auto-reconnect |
 | Types | `github.com/kyungw00k/upbit/types` | Data models (Ticker, Candle, Order, etc.) |
 
@@ -107,10 +112,11 @@ Run `upbit --help` for full list. Key commands:
 
 | Category | Commands |
 |----------|----------|
-| Market Data | `ticker`, `candle`, `orderbook`, `trades`, `market`, `tick-size` |
-| Trading | `buy`, `sell`, `balance`, `order list/show/cancel/replace` |
+| Market Data | `ticker`, `candle`, `orderbook`, `orderbook-levels`, `trades`, `market`, `tick-size` |
+| Trading | `buy`, `sell`, `balance`, `order list/show/cancel/replace/chance` |
 | Lending | `lending chance/borrow/repay/add-collateral/list/show/status` |
-| Wallet | `wallet`, `deposit list/show/address`, `withdraw list/show/request` |
+| Wallet | `wallet`, `deposit list/show/address`, `deposit address create`, `withdraw list/show/request/cancel`, `travelrule vasps/verify-txid/verify-uuid` |
+| Pockets | `pocket list/balance/apikeys`, `pocket transfer send/list`, `pocket universal send/list` |
 | Real-time | `watch ticker/orderbook/trade/candle/my-order/my-asset/announcement/indicator` |
 | Utilities | `tool-schema`, `api-keys`, `cache`, `update` |
 
@@ -198,6 +204,25 @@ upbit lending status --id <identifier>                           # result of a r
 - **Irreversible**: once collateral is added, that lending can never borrow more. `repay --with-collateral` sells collateral on the market to repay in full and charges an extra fee.
 - **Watch your LTV**: Upbit sends no LTV alerts. Collateral is liquidated when LTV reaches the liquidation threshold, so check `lending list` regularly.
 - Write commands ask for confirmation (default: no). Scripts need `--force`.
+
+## Pockets
+
+A pocket is a compartment inside one Upbit account for separating assets by purpose: one main pocket by default, plus up to 5 sub-pockets.
+
+**The API key decides the pocket.** `buy`, `sell`, `balance`, `order`, etc. act on the pocket the key was issued for; there is no pocket option. To trade in another pocket, run with that pocket's key.
+
+```bash
+upbit pocket list                                        # pockets and their UUIDs
+upbit pocket balance <uuid>                              # sub-pocket balance
+upbit pocket apikeys                                     # API keys per pocket
+upbit pocket transfer send <to> KRW 100000               # from this key's pocket to another pocket
+upbit pocket universal send <from> <to> KRW 100000       # between any two pockets, with a main-pocket key
+upbit pocket transfer list                               # transfer history
+```
+
+- `pocket list/balance/apikeys/universal` need a main-pocket key with the pocket-management permission. `pocket transfer` is used with a sub-pocket key.
+- Rate limits and the concurrent-connection limit for authenticated WebSocket streams apply per pocket.
+- Sub-pockets cannot deposit from or withdraw to external addresses, and `lending` only works with a main-pocket key.
 
 ## Candle Cache
 

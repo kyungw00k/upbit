@@ -1,11 +1,13 @@
 ---
 name: upbit
-description: "Upbit exchange CLI — market data, trading, deposits/withdrawals, real-time streams. Trigger: crypto price, trading, Upbit, buy/sell, candle, orderbook."
+description: "Upbit exchange CLI — market data, trading, lending (borrow coins), deposits/withdrawals, pockets, real-time streams (ticker, orderbook, announcements, indicators). Trigger: crypto price, trading, Upbit, buy/sell, candle, orderbook, lending, pocket."
 ---
 
 # Upbit CLI
 
 AI-native CLI for Upbit cryptocurrency exchange. All commands output JSON in non-TTY mode.
+
+> **Disclaimer**: This is an unofficial tool. Orders, withdrawals, transfers, and lending requests act on real assets and may be irreversible. Neither the authors nor this skill are responsible for investment losses or any other damage from its use. Always confirm amounts and targets with the user before running a write command.
 
 ## Authentication
 
@@ -15,6 +17,11 @@ export UPBIT_SECRET_KEY=your_secret
 ```
 
 Market data commands work without authentication.
+
+- **The API key decides the pocket.** Commands act on the pocket the key was issued for (main pocket or one sub-pocket); there is no pocket flag.
+- Permissions are per key: `lending` needs a main-pocket key with the lending permission; `pocket list/balance/apikeys/universal` need a main-pocket key with the pocket-management permission; `[out_of_scope]` means the key lacks the permission.
+- `watch announcement` and `watch indicator` only need a valid key (no specific permission).
+- Write commands (`buy`, `sell`, `order cancel/replace`, `withdraw request`, `pocket ... send`, `lending borrow/repay/add-collateral`) ask for confirmation; in non-TTY mode they do nothing unless `--force` is given.
 
 ## Commands
 
@@ -79,7 +86,7 @@ View tick size
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `market` | array |  **(req)** |
+| `market` | array | Market code (e.g. KRW-BTC, KRW-ETH) **(req)** |
 
 Response: `market`, `quote_currency`, `tick_size`
 
@@ -88,24 +95,66 @@ View orderbook level units
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `market` | array |  **(req)** |
+| `market` | array | Market code (e.g. KRW-BTC, KRW-ETH) **(req)** |
 
 ### Trading (auth required)
+
+#### Order Types & Fees
+
+| Flags | Order Type | Fee |
+|-------|-----------|-----|
+| `-p` + `-V` | Limit order | 0.05% |
+| `-t` | Market buy (total amount) | 0.05% |
+| `-V` (sell only) | Market sell | 0.05% |
+| `--best` + `-V` | Best price limit order | 0.05% |
+| `--watch` + `-p` + `-V` | Reserved limit order (triggers at watch price) | 0.139% |
+
+#### Percentage Orders
+
+Volume (`-V`) and total (`-t`) accept percentages (e.g. `50%`, `100%`).
+- **Buy**: fee is auto-deducted. Formula: `available × ratio ÷ (1 + fee_rate)`
+- **Sell**: uses holding balance directly. Formula: `holding × ratio`
+
+#### Price Keywords
+
+`--price` (`-p`) accepts keywords resolved via Ticker API:
+
+| Keyword | Resolves to |
+|---------|-------------|
+| `now` | Current trade price |
+| `open` | Today's opening price |
+| `low` | Today's low price |
+| `high` | Today's high price |
+
+Keywords and percentages can be combined: `-p now -V 50%`
+
+#### Time in Force (`--tif`)
+
+| TIF | Description |
+|-----|-------------|
+| *(default)* | GTC — remains until filled or cancelled |
+| `ioc` | Immediate or Cancel — fills available, cancels rest |
+| `fok` | Fill or Kill — fills entirely or cancels entirely |
+| `post_only` | Maker only — cancels if would take immediately |
+
+TIF works with limit and best orders. Market and reserved orders use GTC only.
 
 #### `upbit buy`
 Place buy order
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `force` | boolean | Skip confirmation prompt |
-| `id` | string | Client-specified order identifier |
 | `market` | string | Market code to buy (e.g. KRW-BTC) **(req)** |
-| `price` | string | Order price |
-| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
-| `test` | boolean | Test order (no actual execution) |
+| `price` | string | Order price (number or keyword: now/open/low/high) |
+| `volume` | string | Order volume (supports percentage like 50%) |
+| `total` | string | Order total for market buy (supports percentage like 50%) |
+| `best` | boolean | Best price limit order |
+| `watch` | string | Reserved order watch price (triggers when reached) |
 | `tif` | string | Time in Force (ioc, fok, post_only) |
-| `total` | string | Order total (market buy) |
-| `volume` | string | Order volume |
+| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
+| `id` | string | Client-specified order identifier |
+| `test` | boolean | Test order (no actual execution) |
+| `force` | boolean | Skip confirmation prompt |
 
 Response: `created_at`, `executed_volume`, `market`, `ord_type`, `price`, `remaining_volume`...
 
@@ -114,14 +163,16 @@ Place sell order
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `force` | boolean | Skip confirmation prompt |
-| `id` | string | Client-specified order identifier |
 | `market` | string | Market code to sell (e.g. KRW-BTC) **(req)** |
-| `price` | string | Order price |
-| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
-| `test` | boolean | Test order (no actual execution) |
+| `price` | string | Order price (number or keyword: now/open/low/high) |
+| `volume` | string | Order volume (supports percentage like 50%) |
+| `best` | boolean | Best price limit order |
+| `watch` | string | Reserved order watch price (triggers when reached) |
 | `tif` | string | Time in Force (ioc, fok, post_only) |
-| `volume` | string | Order volume |
+| `smp` | string | Self-trade prevention (cancel_maker, cancel_taker, reduce, none; defaults to cancel_maker) |
+| `id` | string | Client-specified order identifier |
+| `test` | boolean | Test order (no actual execution) |
+| `force` | boolean | Skip confirmation prompt |
 
 Response: `created_at`, `executed_volume`, `market`, `ord_type`, `price`, `remaining_volume`...
 
@@ -184,6 +235,89 @@ View order chance by market
 |-------|------|-------------|
 | `market` | string | Market code for order chance (e.g. KRW-BTC) **(req)** |
 
+### Lending (auth required: main-pocket key with the `lending` permission)
+
+Borrow coins against collateral (KRW or supported assets). The account must have agreed to Upbit's lending terms (`[not_agreed_term]` otherwise).
+
+- **Target**: `repay`, `add-collateral`, `show` take `target` = borrowed asset (`BTC`) or lending uuid; omit it when exactly one lending is ongoing.
+- **borrow**: with `collateral` it is a NEW lending (a test request runs first for the estimated LTV); without `collateral` it borrows MORE on the ongoing lending for that asset (same collateral, expiry not extended). `test` only works with `collateral`.
+- **repay**: exactly one of `amount` (partial), `full`, `with-collateral`. `full` settles the borrowing fee from collateral and returns the rest. `with-collateral` sells collateral on the market to repay in full — extra fee, irreversible.
+- **add-collateral**: only assets used when the lending was created; once collateral is added, that lending can never borrow more.
+- **Asynchronous**: write requests are accepted first, then processed. The command waits for `done`/`failed` by default (`no-wait` returns the acceptance response).
+- **No response / timeout / 5xx**: do NOT rerun — it may duplicate the request. Check `upbit lending status --id <identifier>` first (the identifier is auto-generated and printed).
+- **LTV**: values are ratios (`0.85` = 85%). Upbit sends no LTV alerts; collateral is liquidated when `current_ltv` reaches `liquidation_ltv`. Check `upbit lending list` regularly.
+
+#### `upbit lending chance`
+Borrowable assets, collateral rules, and account limits
+
+#### `upbit lending borrow`
+Borrow coins (new lending / borrow more on an existing one)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `amount` | string | Amount (to borrow / to repay, up to 8 decimals) |
+| `collateral` | array | Collateral CURRENCY:AMOUNT (repeat or comma-separate, e.g. KRW:1500000,ETH:0.2) |
+| `currency` | string | Asset to borrow (e.g. BTC). When borrowing more, the uuid of the ongoing lending is also accepted **(req)** |
+| `force` | boolean | Skip confirmation prompt |
+| `id` | string | Request identifier (auto-generated if omitted); use it to look up the result if no response arrives |
+| `no-wait` | boolean | Print the acceptance response without waiting for completion |
+| `test` | boolean | Run the lending test only (estimated LTV, nothing is borrowed) |
+
+#### `upbit lending repay`
+Repay borrowed coins (partial / full / with collateral)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `amount` | string | Amount (to borrow / to repay, up to 8 decimals) |
+| `force` | boolean | Skip confirmation prompt |
+| `full` | boolean | Repay the full remaining amount |
+| `id` | string | Request identifier (auto-generated if omitted); use it to look up the result if no response arrives |
+| `no-wait` | boolean | Print the acceptance response without waiting for completion |
+| `target` | string | Target lending: borrowed asset (e.g. BTC) or uuid. Optional when exactly one lending is ongoing |
+| `with-collateral` | boolean | Repay in full by selling collateral (fee applies, irreversible) |
+
+#### `upbit lending add-collateral`
+Add collateral to an ongoing position (lowers LTV)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `collateral` | array | Collateral CURRENCY:AMOUNT (repeat or comma-separate, e.g. KRW:1500000,ETH:0.2) |
+| `force` | boolean | Skip confirmation prompt |
+| `id` | string | Request identifier (auto-generated if omitted); use it to look up the result if no response arrives |
+| `no-wait` | boolean | Print the acceptance response without waiting for completion |
+| `target` | string | Target lending: borrowed asset (e.g. BTC) or uuid. Optional when exactly one lending is ongoing |
+
+#### `upbit lending list`
+List lendings (default: ongoing, --closed: closed)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `closed` | boolean | List closed lendings |
+| `count` | integer | Number of results |
+| `currency` | string | Filter by borrowed asset (e.g. BTC) |
+| `cursor` | string | Next page cursor |
+| `from` | string | Start time (ISO 8601 or ms, by creation time, --closed only) |
+| `to` | string | End time (ISO 8601 or ms, by creation time, 30-day window max, --closed only) |
+
+#### `upbit lending show`
+Lending details (current LTV, fees) / transaction history
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `count` | integer | Number of results |
+| `cursor` | string | Next page cursor |
+| `entries` | boolean | Include transaction entries (with --history) |
+| `history` | boolean | Show transaction history |
+| `target` | string | Target lending: borrowed asset (e.g. BTC) or uuid. Optional when exactly one lending is ongoing |
+
+#### `upbit lending status`
+Result of a borrow/repay/etc. request
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `id` | string | Look up by the identifier given at request time instead of request_uuid |
+| `request_uuid` | string | request_uuid from the acceptance response (either this or --id) |
+
 ### Deposits & Withdrawals (auth required)
 
 #### `upbit wallet`
@@ -197,7 +331,7 @@ List deposits
 | `count` | integer | Number of results |
 | `currency` | string | Currency code filter (e.g. BTC, KRW) |
 | `page` | integer | Page number |
-| `state` | string | Deposit state filter (PROCESSING, ACCEPTED, CANCELLED, REJECTED) |
+| `state` | string | Deposit state filter (PROCESSING, ACCEPTED, CANCELLED, REJECTED, TRAVEL_RULE_SUSPECTED, REFUNDING, REFUNDED; WAITING_DEPOSIT from 2027-01-14). Deposits whose `required_action` is `submit_travel_rule` need `travelrule verify-uuid` |
 
 #### `upbit deposit show`
 View deposit details
@@ -211,7 +345,7 @@ Request deposit address creation
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `currency` | string |  **(req)** |
+| `currency` | string | Asset to create a deposit address for (e.g. BTC) **(req)** |
 | `net-type` | string | Network type (default: same as currency) |
 
 #### `upbit withdraw list`
@@ -253,6 +387,95 @@ Cancel withdrawal
 | `force` | boolean | Skip confirmation prompt |
 | `uuid` | string | UUID to cancel **(req)** |
 
+#### `upbit travelrule vasps`
+List travel rule supported exchanges
+
+#### `upbit travelrule verify-txid`
+Travel rule verification by TxID
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `currency` | string | Currency code (e.g. ETH) (required) |
+| `net-type` | string | Network identifier (e.g. ETH) (required) |
+| `txid` | string | Deposit transaction ID **(req)** |
+| `vasp` | string | Counterparty exchange UUID (required) |
+
+#### `upbit travelrule verify-uuid`
+Travel rule verification by UUID
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `deposit-uuid` | string | Deposit UUID (see deposit list) **(req)** |
+| `vasp` | string | Counterparty exchange UUID (required) |
+
+### Pockets (auth required)
+
+A pocket is a compartment inside one Upbit account: one main pocket plus up to 5 sub-pockets.
+**The API key decides the pocket**: `buy`, `sell`, `balance`, `order`, etc. always act on the pocket the key was issued for — there is no pocket flag. To act on another pocket, use that pocket's key.
+Pocket UUIDs are only needed by the commands below. `pocket list/balance/apikeys/universal` need a main-pocket key with the pocket-management permission; `pocket transfer` is for sub-pocket keys with the asset-transfer permission.
+
+#### `upbit pocket list`
+List pockets
+
+#### `upbit pocket balance`
+Show sub-pocket balance
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `uuid` | string | Pocket UUID (see pocket list) **(req)** |
+
+#### `upbit pocket apikeys`
+List API keys per pocket
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `include-expired` | boolean | include expired API keys |
+| `uuid` | array | Pocket UUIDs (all pockets if omitted) |
+
+#### `upbit pocket transfer send`
+Send assets to another pocket
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `amount` | string | Amount to transfer **(req)** |
+| `currency` | string | Asset to transfer (e.g. KRW, BTC) **(req)** |
+| `force` | boolean | Skip confirmation prompt |
+| `id` | string | transfer identifier |
+| `to` | string | Destination pocket UUID **(req)** |
+
+#### `upbit pocket transfer list`
+List pocket transfer history
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `currency` | string | Currency code filter (e.g. BTC, KRW) |
+| `direction` | string | transfer direction filter (`in` or `out`) |
+| `limit` | integer | result limit |
+| `states` | array | state filter (comma-separated, e.g. WAIT,OK) |
+
+#### `upbit pocket universal send`
+Send main-pocket assets
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `amount` | string | Amount to transfer **(req)** |
+| `currency` | string | Asset to transfer (e.g. KRW, BTC) **(req)** |
+| `force` | boolean | Skip confirmation prompt |
+| `from` | string | Source pocket UUID **(req)** |
+| `id` | string | transfer identifier |
+| `to` | string | Destination pocket UUID **(req)** |
+
+#### `upbit pocket universal list`
+List main-pocket transfer history
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `currency` | string | Currency code filter (e.g. BTC, KRW) |
+| `from` | string | sender pocket UUID or 'main' |
+| `limit` | integer | result limit |
+| `states` | array | state filter (comma-separated, e.g. WAIT,OK) |
+| `to` | string | receiver pocket UUID or 'main' |
+
 ### Real-time WebSocket
 
 #### `upbit watch ticker`
@@ -274,7 +497,7 @@ Real-time trade stream
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `market` | array |  **(req)** |
+| `market` | array | Market code (e.g. KRW-BTC, KRW-ETH) **(req)** |
 
 #### `upbit watch candle`
 Real-time candle stream
@@ -289,10 +512,27 @@ Real-time my orders stream (auth required)
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `market` | array |  |
+| `market` | array | Market code (e.g. KRW-BTC, KRW-ETH) |
 
 #### `upbit watch my-asset`
 Real-time my assets stream (auth required)
+
+#### `upbit watch announcement`
+Real-time announcement stream (auth required)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `body` | boolean | Include announcement body (Markdown) |
+| `category` | array | Announcement categories (notice, trade, wallet, maintenance, digital_asset, nft, service, event; default all) |
+
+#### `upbit watch indicator`
+Real-time technical indicator values and signal events (auth required)
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `indicator` | array | Indicator spec, repeatable (e.g. rsi:period=14, rsi:period=14@overbought:threshold=70) |
+| `interval` | string | Candle unit for indicator calculation (5m, 15m, 60m, 240m, 1d) |
+| `market` | array | Market code (e.g. KRW-BTC, KRW-ETH) **(req)** |
 
 ### Utilities
 
@@ -327,9 +567,39 @@ Check and install latest version
 ## Examples
 
 ```bash
+# Market data
 upbit ticker KRW-BTC -o json              # BTC price
 upbit candle KRW-BTC -i 1d --from 2025-01-01 -o csv  # historical candles
+
+# Trading — basic
 upbit buy KRW-BTC -p 100000000 -V 0.001 --force      # limit buy
+upbit sell KRW-BTC -V 0.001                           # market sell
+
+# Trading — percentage & keywords
+upbit buy KRW-BTC -p now -V 50%           # limit buy at current price, 50% of balance
+upbit buy KRW-BTC -t 100%                 # market buy with full KRW balance
+upbit sell KRW-BTC -V 100%                # market sell entire holding
+upbit sell KRW-BTC -p high -V 50%         # limit sell 50% at today's high
+
+# Trading — best price & reserved
+upbit buy KRW-BTC -V 0.001 --best --tif ioc           # best price IOC buy
+upbit sell KRW-BTC --watch 55000000 -p 54500000 -V 0.001  # reserved sell
+
+# Portfolio
 upbit balance -o json                      # portfolio with KRW eval
 upbit order list -o json                   # open orders
+
+# Lending
+upbit lending chance -o json                                   # borrowable assets, limits
+upbit lending borrow BTC --amount 0.01 -C KRW:1500000 --test   # estimated LTV only, nothing borrowed
+upbit lending list -o json                                     # ongoing lendings with current LTV
+upbit lending repay --full --force                             # repay the only ongoing lending in full
+
+# Pockets
+upbit pocket list -o json                                      # pocket UUIDs
+upbit pocket balance <pocket-uuid> -o json                     # sub-pocket balance (main-pocket key)
+
+# Real-time (JSON Lines when piped)
+upbit watch announcement -c trade,wallet
+upbit watch indicator KRW-BTC -i 5m -I rsi:period=14 -I rsi:period=14@overbought:threshold=70
 ```
