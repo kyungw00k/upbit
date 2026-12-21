@@ -603,3 +603,54 @@ upbit pocket balance <pocket-uuid> -o json                     # sub-pocket bala
 upbit watch announcement -c trade,wallet
 upbit watch indicator KRW-BTC -i 5m -I rsi:period=14 -I rsi:period=14@overbought:threshold=70
 ```
+
+## MCP
+
+When the client speaks MCP, run this CLI as the server instead of calling commands one by one:
+`upbit mcp` registers the same tools under the same names (`upbit_ticker`, `upbit_buy`, ...) plus
+task prompts (`market_brief`, `portfolio_review`, `split_order`, ...).
+
+```bash
+claude mcp add upbit -- upbit mcp
+```
+
+The server reads UPBIT_ACCESS_KEY and UPBIT_SECRET_KEY from its environment. Write tools stay
+unregistered until `--allow-write` names a group (order, lending, pocket, deposit). Withdrawal
+execution and cancellation are never exposed (run them from the CLI); withdrawal list and detail
+lookups (`upbit_withdraw_list`, `upbit_withdraw_show`) are read-only tools available with a key.
+The first write call only returns a preview plus a single-use `confirm_token` — see the Agent
+rules below and the repository README for details.
+
+## Agent rules
+
+The MCP server (`upbit mcp`) builds its `instructions` from the blocks marked `<!-- mcp:... -->`
+below, so CLI skill users and MCP clients follow the same rules. The `auth` block applies when
+UPBIT_ACCESS_KEY and UPBIT_SECRET_KEY are set, `noauth` when either is missing, and `write` only
+when a write tool group is enabled with a key.
+
+<!-- mcp:base -->
+Upbit exchange tools (unofficial). Reply in the user's language.
+- Markets are QUOTE-BASE: KRW-BTC, BTC-ETH, USDT-XRP. "BTC" or "비트코인" alone means the KRW market.
+  Map names with upbit_market (korean_name, english_name) when unsure.
+- Price now: upbit_ticker. Depth: upbit_orderbook. History: upbit_candle (count <= 1000).
+- Tool errors start with a tag: [auth] key missing, invalid or lacking permission (do not retry);
+  [rate_limit] wait a few seconds then retry once; [invalid] fix the arguments; [error] report as is.
+- "not executed" means nothing happened.
+- Present data, not investment advice. Orders and transfers move real assets.
+<!-- mcp:auth -->
+- Profit: upbit_balance gives avg_buy_price; compare with upbit_ticker trade_price. Fees not included.
+- Buying power and minimum order: upbit_order_chance.
+- The API key decides the pocket. There is no pocket argument. [out_of_scope] means the key lacks
+  that permission; tell the user which one.
+<!-- mcp:noauth -->
+- No API key is set, so only market data tools exist. For account tools the user must set
+  UPBIT_ACCESS_KEY and UPBIT_SECRET_KEY in this server's env and restart it.
+<!-- mcp:write -->
+- Write tools run in two calls. Call 1 (no confirm_token) returns a PREVIEW and a token; nothing
+  is executed. Show the preview, get an explicit yes from the user, then repeat the exact same
+  call plus confirm_token. Never confirm on the user's behalf. Tokens last 5 min, single use.
+- For several orders (split buys, cleanup), preview them all, show one table, ask once, then
+  send each call with its own token.
+- volume/total accept "50%"; price accepts now/open/low/high. The preview fixes the numbers
+  that will run; quote them. Stop-loss/take-profit orders: buy/sell with watch (fee 0.139%).
+- Lending writes are asynchronous. On timeout do NOT call again; check upbit_lending_status first.
