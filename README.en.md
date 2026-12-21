@@ -18,7 +18,7 @@ Upbit exchange CLI for humans and AI agents
 A single-binary Upbit client: tables in a terminal, JSON in a pipe
 
 - Commands for most of the Upbit Open API: market data, orders, deposits/withdrawals, lending, pockets
-- Automatic JSON output when piped (non-TTY), and `tool-schema` for LLM tool-calling JSON Schema
+- Automatic JSON output when piped (non-TTY), `tool-schema` for LLM tool-calling JSON Schema, and a built-in MCP server (`upbit mcp`)
 - Real-time streams: ticker, orderbook, trade, candle TUIs plus announcement and technical-indicator subscriptions
 - Order helpers: tick-size correction, percentage orders, price keywords, reserved orders
 - The same API client is usable as a Go module
@@ -74,7 +74,7 @@ Full list and options: `upbit --help`, `upbit <command> --help`
 | Pockets | `pocket list/balance/apikeys`, `pocket transfer send/list`, `pocket universal send/list` | Yes |
 | Real-time | `watch ticker/orderbook/trade/candle` | No |
 | Real-time (personal) | `watch my-order/my-asset/announcement/indicator` | Yes |
-| Utilities | `tool-schema`, `api-keys`, `cache`, `update` | `api-keys` only |
+| Utilities | `tool-schema`, `api-keys`, `mcp`, `cache`, `update` | `api-keys` only |
 
 ### Output
 
@@ -232,6 +232,43 @@ upbit tool-schema buy                                          # one command (wi
 /plugin marketplace add kyungw00k/skills
 /plugin install cli-tools@kyungw00k-skills
 ```
+
+### MCP server
+
+`upbit mcp` serves the same commands over MCP stdio. Tool names match the CLI (`upbit_ticker`, `upbit_buy`)
+
+```bash
+claude mcp add upbit -- upbit mcp                                # register read-only (Claude Code)
+claude mcp add upbit -- upbit mcp --allow-write                  # plus order tools
+claude mcp add upbit -- upbit mcp --allow-write=order,lending    # plus lending tools
+claude mcp add upbit -- "$(command -v upbit)" mcp                # when the client PATH differs from the shell
+claude mcp add upbit -- ~/.local/bin/upbit mcp                   # not on the shell PATH either: use the install path
+npx @modelcontextprotocol/inspector upbit mcp                    # inspect tools and prompts
+```
+
+- Keys pass only through the server process environment: `export UPBIT_ACCESS_KEY=... UPBIT_SECRET_KEY=...` in the shell that launches the client. Avoid registration styles that leave keys in the client config file
+- The MCP client may launch the server with a different PATH than the shell, so an absolute path may be needed. Install locations: install script and `make install` → `~/.local/bin/upbit`, Homebrew → `/opt/homebrew/bin/upbit` (`/usr/local/bin/upbit` on Intel)
+- Without keys only the seven market data tools are registered; with keys, account tools are added
+- Write tools are not registered by default. `--allow-write` enables a group: `order` (default when the value is omitted), `lending`, `pocket`, `deposit`
+- Withdrawal execution and cancellation are never exposed over MCP; run them from the CLI. Withdrawal list and detail lookups (`upbit_withdraw_list`, `upbit_withdraw_show`) are registered with a key
+- A write tool executes on the second call. The first returns a preview and a `confirm_token` without executing anything; after the user approves, repeat the same call with the token. Tokens last 5 minutes, are single use, and order prices and volumes are fixed to the values shown in the preview
+
+Prompts (Claude Code exposes them as `/mcp__upbit__market_brief`):
+
+| Prompt | Task | Registered |
+|---|---|---|
+| `market_brief` | Price, trend, spread briefing for chosen markets | always |
+| `portfolio_review` | Holdings valuation, profit/loss, buying power | key set |
+| `exit_levels` | Stop-loss and take-profit from the average buy price | key set |
+| `lending_check` | Lending positions ranked by liquidation risk | key set |
+| `order_prepare` | One order: check, preview, execute after approval | order group |
+| `split_order` | Evenly spaced limit orders across a price range | order group |
+| `open_orders_cleanup` | List open orders, cancel the chosen ones | order group |
+
+> [!IMPORTANT]
+> The preview approval belongs to the user. Never let the agent confirm on the user's behalf
+
+Design details: [docs/mcp-design.md](docs/mcp-design.md); server-provided rules: the Agent rules section of [docs/skill.md](docs/skill.md)
 
 ## Go module
 

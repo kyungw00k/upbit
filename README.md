@@ -18,7 +18,7 @@
 터미널에서는 표, 파이프에서는 JSON으로 답하는 단일 바이너리 Upbit 클라이언트
 
 - 시세, 주문, 입출금, 코인빌리기, 포켓까지 Upbit Open API 대부분을 명령으로 제공
-- 파이프(Non-TTY)에서 자동 JSON 출력, `tool-schema`로 LLM 도구 호출용 JSON Schema 제공
+- 파이프(Non-TTY)에서 자동 JSON 출력, `tool-schema`로 LLM 도구 호출용 JSON Schema 제공, `upbit mcp`로 MCP 서버 구동
 - 실시간 스트림: 현재가, 호가, 체결, 캔들 TUI와 공지, 기술적 지표 구독
 - 주문 보조: 호가 단위 자동 보정, 퍼센트 주문, 가격 키워드, 예약 주문
 - 같은 API 클라이언트를 Go 모듈로 사용 가능
@@ -74,7 +74,7 @@ upbit sell KRW-BTC -V 100%                     # 전량 시장가 매도
 | 포켓 | `pocket list/balance/apikeys`, `pocket transfer send/list`, `pocket universal send/list` | 필요 |
 | 실시간 | `watch ticker/orderbook/trade/candle` | 불필요 |
 | 실시간 (개인) | `watch my-order/my-asset/announcement/indicator` | 필요 |
-| 유틸리티 | `tool-schema`, `api-keys`, `cache`, `update` | `api-keys`만 필요 |
+| 유틸리티 | `tool-schema`, `api-keys`, `mcp`, `cache`, `update` | `api-keys`만 필요 |
 
 ### 출력
 
@@ -232,6 +232,43 @@ upbit tool-schema buy                                          # 특정 명령 (
 /plugin marketplace add kyungw00k/skills
 /plugin install cli-tools@kyungw00k-skills
 ```
+
+### MCP 서버
+
+`upbit mcp`로 같은 명령을 MCP stdio 서버로 노출. 도구 이름은 CLI 명령과 동일(`upbit_ticker`, `upbit_buy`)
+
+```bash
+claude mcp add upbit -- upbit mcp                                # 읽기 전용 등록 (Claude Code)
+claude mcp add upbit -- upbit mcp --allow-write                  # 주문 도구 포함
+claude mcp add upbit -- upbit mcp --allow-write=order,lending    # 코인빌리기까지
+claude mcp add upbit -- "$(command -v upbit)" mcp                # 클라이언트 PATH가 셸과 다를 때
+claude mcp add upbit -- ~/.local/bin/upbit mcp                   # 셸 PATH에도 없을 때: 설치 경로 지정
+npx @modelcontextprotocol/inspector upbit mcp                    # 도구, 프롬프트 직접 확인
+```
+
+- 키는 서버 프로세스 환경변수로만 전달: 클라이언트를 띄운 셸에서 `export UPBIT_ACCESS_KEY=... UPBIT_SECRET_KEY=...`. 키가 클라이언트 설정 파일에 남는 등록 방식은 쓰지 않기
+- MCP 클라이언트는 셸과 다른 PATH로 서버를 띄울 수 있어 절대 경로가 필요할 수 있음. 설치 위치: 설치 스크립트·`make install` → `~/.local/bin/upbit`, Homebrew → `/opt/homebrew/bin/upbit`(Intel은 `/usr/local/bin/upbit`)
+- 키가 없으면 시세 도구 7개만 등록, 키가 있으면 계정 조회 도구 추가
+- 쓰기 도구는 기본 미등록. `--allow-write`로 그룹 지정: `order`(값 생략 시 기본), `lending`, `pocket`, `deposit`
+- 출금 실행·취소는 MCP에 노출하지 않음, CLI로만 실행. 출금 내역·상세 조회(`upbit_withdraw_list`, `upbit_withdraw_show`)는 키가 있으면 등록
+- 쓰기 도구는 두 번 호출로 실행. 첫 호출은 미리보기와 `confirm_token`만 돌려주고 아무 것도 실행하지 않음. 사용자 승인 뒤 같은 인자에 토큰을 넣어 재호출해야 실행. 토큰은 5분 유효, 1회용이며 주문 가격과 수량은 미리보기 시점 값으로 고정
+
+프롬프트(Claude Code에서 `/mcp__upbit__market_brief` 형태로 호출):
+
+| 프롬프트 | 하는 일 | 등록 조건 |
+|---|---|---|
+| `market_brief` | 관심 마켓 시세, 추세, 스프레드 브리핑 | 항상 |
+| `portfolio_review` | 보유 자산 평가, 손익, 매수 가능 금액 | 키 있음 |
+| `exit_levels` | 평균 매수가 기준 손절가, 익절가 | 키 있음 |
+| `lending_check` | 코인빌리기 청산 위험 점검 | 키 있음 |
+| `order_prepare` | 주문 1건 확인, 미리보기, 승인 후 실행 | order 그룹 |
+| `split_order` | 가격 구간 분할 지정가 주문 | order 그룹 |
+| `open_orders_cleanup` | 미체결 주문 조회, 선택 취소 | order 그룹 |
+
+> [!IMPORTANT]
+> 미리보기 승인은 사용자 몫. 에이전트가 사용자를 대신해 승인하지 않게 하기
+
+상세 설계: [docs/mcp-design.md](docs/mcp-design.md), 서버가 내려주는 사용 규칙: [docs/skill.md](docs/skill.md) Agent rules 절
 
 ## Go 모듈
 
