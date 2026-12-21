@@ -18,6 +18,8 @@ type ToolSchema struct {
 	Description string              `json:"description"`
 	Parameters  ToolSchemaParams    `json:"parameters"`
 	Response    *ToolSchemaResponse `json:"response,omitempty"`
+
+	cmd *cobra.Command // 수집한 명령 (MCP 가 명령 경로·위치 인자에 씀, JSON 출력 제외)
 }
 
 // ToolSchemaResponse 응답 스키마 정의
@@ -99,7 +101,7 @@ func collectSchemas(parent *cobra.Command, prefix string) []ToolSchema {
 	var schemas []ToolSchema
 
 	for _, cmd := range parent.Commands() {
-		if cmd.Hidden || cmd.Name() == "help" || cmd.Name() == "completion" || cmd.Name() == "tool-schema" {
+		if cmd.Hidden || cmd.Name() == "help" || cmd.Name() == "completion" || cmd.Name() == "tool-schema" || cmd.Name() == "mcp" {
 			continue
 		}
 
@@ -137,6 +139,7 @@ func buildSchema(cmd *cobra.Command, prefix string) ToolSchema {
 	schema := ToolSchema{
 		Name:        fullName,
 		Description: cmd.Short,
+		cmd:         cmd,
 		Parameters: ToolSchemaParams{
 			Type:       "object",
 			Properties: make(map[string]ToolSchemaProperty),
@@ -292,50 +295,65 @@ var argDescriptions = map[string]map[string]string{
 	"status":         {"request_uuid": i18n.T(i18n.ArgLendingRequestUUID)},
 }
 
-// addArgsToSchema Use 필드에서 위치 인자를 추출하여 스키마에 추가
-func addArgsToSchema(cmd *cobra.Command, schema *ToolSchema) {
-	use := cmd.Use
-	// Use에서 명령어 이름 제거 후 인자 파싱
+// useArg Use 필드의 위치 인자 하나
+type useArg struct {
+	name     string
+	required bool // <arg>
+	array    bool // arg...
+}
+
+// parseUseArgs Use 에서 명령어 이름을 뺀 위치 인자 목록을 순서대로 반환
+func parseUseArgs(use string) []useArg {
 	parts := strings.Fields(use)
 	if len(parts) <= 1 {
-		return
+		return nil
 	}
-
-	cmdName := parts[0]
-
+	args := make([]useArg, 0, len(parts)-1)
 	for _, part := range parts[1:] {
 		// [arg...] → array, optional
 		// <arg> → string, required
 		// [arg] → string, optional
 		clean := strings.Trim(part, "<>[]")
-		isRequired := strings.HasPrefix(part, "<")
 		isArray := strings.HasSuffix(clean, "...")
+		args = append(args, useArg{
+			name:     strings.TrimSuffix(clean, "..."),
+			required: strings.HasPrefix(part, "<"),
+			array:    isArray,
+		})
+	}
+	return args
+}
 
-		if isArray {
-			clean = strings.TrimSuffix(clean, "...")
-		}
+// addArgsToSchema Use 필드에서 위치 인자를 추출하여 스키마에 추가
+func addArgsToSchema(cmd *cobra.Command, schema *ToolSchema) {
+	args := parseUseArgs(cmd.Use)
+	if len(args) == 0 {
+		return
+	}
+	cmdName := strings.Fields(cmd.Use)[0]
 
+	for _, a := range args {
 		// 설명 조회
 		desc := ""
 		if descs, ok := argDescriptions[cmdName]; ok {
-			desc = descs[clean]
+			desc = descs[a.name]
 		}
 
-		if isArray {
-			schema.Parameters.Properties[clean] = ToolSchemaProperty{
+		if a.array {
+			schema.Parameters.Properties[a.name] = ToolSchemaProperty{
 				Type:        "array",
 				Items:       &ToolSchemaProperty{Type: "string"},
 				Description: desc,
 			}
 		} else {
-			schema.Parameters.Properties[clean] = ToolSchemaProperty{
+			schema.Parameters.Properties[a.name] = ToolSchemaProperty{
 				Type:        "string",
 				Description: desc,
 			}
 		}
 
-		if isRequired {
-			schema.Parameters.Required = append(schema.Parameters.Required, clean)
+		if a.required {
+			schema.Parameters.Required = append(schema.Parameters.Required, a.name)
 		}
 	}
 }
